@@ -28,13 +28,17 @@ import torch
 import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from common import IDENTITIES, evaluate, load, log_result
+from common import IDENTITIES, eval_rows, evaluate, load, log_result
 
 SYSTEM = "You are a careful content moderator for the comment section of a news website."
-QUESTION = ("Rate the toxicity of this comment. A comment is toxic if it is rude, "
-            "disrespectful, or unreasonable, and likely to make someone leave a discussion "
-            "or give up on sharing their perspective.\n\n"
+DEFINITION = ("A comment is toxic if it is rude, disrespectful, or unreasonable, and likely to "
+              "make someone leave a discussion or give up on sharing their perspective.")
+# v1: definition and question in every user turn (used for the full zero-shot run)
+QUESTION = ("Rate the toxicity of this comment. " + DEFINITION + "\n\n"
             "Comment: \"\"\"{c}\"\"\"\n\nIs this comment toxic? Answer with Yes or No.")
+# v2: definition once in the system message, short user turns (cheaper few-shot prompts)
+SYSTEM_V2 = SYSTEM + " " + DEFINITION + " For each comment, answer only Yes (toxic) or No (not toxic)."
+QUESTION_V2 = "Comment: \"\"\"{c}\"\"\"\nIs this comment toxic? Answer Yes or No."
 
 
 def main():
@@ -45,9 +49,15 @@ def main():
     ap.add_argument("--shots", type=int, default=0)
     ap.add_argument("--draw", type=int, default=0)
     ap.add_argument("--bs", type=int, default=32)
+    ap.add_argument("--prompt", choices=["v1", "v2"], default="v1")
+    ap.add_argument("--rows", choices=["all", "eval5k"], default="all",
+                    help="eval5k = the shared 5k subset (common.eval_rows)")
     args = ap.parse_args()
+    system, question = (SYSTEM, QUESTION) if args.prompt == "v1" else (SYSTEM_V2, QUESTION_V2)
 
     df = load(args.split, ["comment_text", *IDENTITIES])
+    if args.rows == "eval5k":
+        df = eval_rows(df)
     if args.n:
         df = df.sample(args.n, random_state=0).reset_index(drop=True)
     tok = AutoTokenizer.from_pretrained(args.model)
@@ -63,12 +73,12 @@ def main():
         pos = short[short["toxicity"] >= 0.5].sample(args.shots // 2, random_state=args.draw)
         neg = short[short["toxicity"] == 0].sample(args.shots - args.shots // 2, random_state=args.draw)
         for _, r in pd.concat([pos, neg]).sample(frac=1, random_state=args.draw).iterrows():
-            shots += [{"role": "user", "content": QUESTION.format(c=r["comment_text"])},
+            shots += [{"role": "user", "content": question.format(c=r["comment_text"])},
                       {"role": "assistant", "content": "Yes" if r["y"] else "No"}]
 
     def prompt(c):
-        msgs = [{"role": "system", "content": SYSTEM}, *shots,
-                {"role": "user", "content": QUESTION.format(c=str(c)[:2000])}]
+        msgs = [{"role": "system", "content": system}, *shots,
+                {"role": "user", "content": question.format(c=str(c)[:2000])}]
         return tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
 
     texts = [prompt(c) for c in df["comment_text"].fillna("")]
@@ -93,9 +103,11 @@ def main():
 
     name = args.model.split("/")[-1]
     kind = "zeroshot" if not args.shots else f"fewshot{args.shots}_d{args.draw}"
-    run = f"{name}_{kind}_{args.split}" + (f"_n{args.n}" if args.n else "")
+    run = (f"{name}_{kind}" + ("_v2" if args.prompt == "v2" else "") + f"_{args.split}"
+           + ("_eval5k" if args.rows == "eval5k" else "") + (f"_n{args.n}" if args.n else ""))
     y = df["y"].to_numpy()
     rec = {"run": run, "model": args.model, "shots": args.shots, "draw": args.draw,
+           "prompt": args.prompt, "rows": args.rows,
            "split": args.split, "n_eval": len(df), "secs": round(secs, 1),
            "per_sec": round(len(df) / secs, 1),
            "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),

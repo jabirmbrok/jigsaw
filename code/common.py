@@ -63,6 +63,20 @@ def subset(train, frac):
     return train[train["subset_rank"] < frac * len(train)].reset_index(drop=True)
 
 
+def eval_rows(df, n=5000, seed=0):
+    """Small evaluation set for slow models (LLM prompting), shared by everyone.
+
+    Half of it mentions at least one of the 9 evaluated identities, half does
+    not, so every identity keeps enough comments for the bias AUCs. Scores on
+    it are NOT comparable with full-test scores, only with other models
+    scored on the same rows (see compare.py).
+    """
+    ident = (df[EVAL_IDENTITIES].fillna(0).to_numpy() >= 0.5).any(axis=1)
+    a = df[ident].sample(n // 2, random_state=seed)
+    b = df[~ident].sample(n - n // 2, random_state=seed)
+    return pd.concat([a, b]).sort_index().reset_index(drop=True)
+
+
 # ------------------------------------------------------------------ metric
 def _auc(y, s):
     return np.nan if len(y) == 0 or y.min() == y.max() else roc_auc_score(y, s)

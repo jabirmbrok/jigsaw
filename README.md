@@ -28,6 +28,9 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | 0 | `code/00_data_overview.py` | reads the CSVs, writes parquet copies and `results/00_data_overview.txt` | ~3 min |
 | 1 | `code/01_make_splits.py` | shared subsets and CV folds → `data/processed/splits.parquet` | ~1 min |
 | – | `code/test_metric.py` | sanity checks for the metric | ~10 s |
+| 3 | `code/03_distilbert.py` | DistilBERT with LoRA / full / head-only training | 1–5 min per run |
+| 4 | `code/04_llm_prompting.py` | zero-/few-shot Qwen scoring (`--rows eval5k` for the 5k subset) | 2–30 min |
+| – | `code/compare.py` | every saved run on the same rows | ~1 min |
 | 2 | `code/02_baselines.py` | naive Bayes, kNN, logistic regression (guideline D) | ~20 min |
 | 2 | `code/02_baselines.py --mode cv` | 10-fold × 5 repeats on the 10% subset (guideline A) | ~20 min |
 
@@ -51,3 +54,20 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | Kaggle 1st place | | | 0.947 |
 
 CV 10-fold × 5 on the 10% subset: LR 0.8625 ± 0.0119, NB 0.8029 ± 0.0128.
+
+Zero-shot Qwen2.5-1.5B-Instruct (0 labels, score = logit(Yes) − logit(No), all 97,320 test comments, 31 min):
+final 0.694, AUC 0.733. It answers "Yes" for 76% of comments (true toxic share 8%).
+
+### Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`)
+
+Half of the 5k test rows mention one of the 9 identities, so numbers here are lower than on the full test and only compare with each other.
+
+| Model | Labels used | Final (eval5k) | AUC |
+|---|---|---|---|
+| Qwen2.5-1.5B zero-shot, prompt v1 | 0 | 0.680 | 0.712 |
+| Qwen2.5-1.5B zero-shot, prompt v2 | 0 | 0.709 | 0.734 |
+| Qwen2.5-1.5B 8-shot, prompt v2 (3 draws) | 8 | 0.745 ± 0.005 | 0.775 ± 0.005 |
+| Naive Bayes | 18k | 0.778 | 0.786 |
+| DistilBERT + LoRA r = 8 | 18k | 0.870 | 0.903 |
+| Logistic regression | 1.8M | 0.881 | 0.922 |
+| DistilBERT + LoRA r = 8 | 180k | 0.904 | 0.936 |
