@@ -31,6 +31,10 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | 3 | `code/03_distilbert.py` | DistilBERT with LoRA / full / head-only training | 1–5 min per run |
 | 4 | `code/04_llm_prompting.py` | zero-/few-shot Qwen scoring (`--rows eval5k` for the 5k subset) | 2–30 min |
 | – | `code/compare.py` | every saved run on the same rows | ~1 min |
+| – | `code/make_paper_assets.py` | figures + tables for the report draft (`draft/`); run `compare.py` first | ~30 s |
+
+Report draft: `draft/main.tex` (IEEE conference, IEEEtran). Build in `draft/` with
+`pdflatex main`, `bibtex main`, `pdflatex main`, `pdflatex main` (or upload the folder to Overleaf).
 | 2 | `code/02_baselines.py` | naive Bayes, kNN, logistic regression (guideline D) | ~20 min |
 | 2 | `code/02_baselines.py --mode cv` | 10-fold × 5 repeats on the 10% subset (guideline A) | ~20 min |
 
@@ -57,6 +61,19 @@ CV 10-fold × 5 on the 10% subset: LR 0.8625 ± 0.0119, NB 0.8029 ± 0.0128.
 
 Zero-shot Qwen2.5-1.5B-Instruct (0 labels, score = logit(Yes) − logit(No), all 97,320 test comments, 31 min):
 final 0.694, AUC 0.733. It answers "Yes" for 76% of comments (true toxic share 8%).
+
+### DistilBERT: how much of the model must be trained? (test final, 1 epoch, 1 seed)
+
+| Trained part | Trainable params | 1% train | 10% train | Train−test AUC gap (1% / 10%) |
+|---|---|---|---|---|
+| Head only (encoder frozen) | 591k | 0.798 | 0.815 | 0.003 / 0.004 |
+| LoRA r = 1 + head | 610k | 0.862 | 0.909 | 0.003 / 0.003 |
+| LoRA r = 4 + head | 665k | 0.885 | 0.913 | 0.006 / 0.004 |
+| LoRA r = 8 + head | 739k | 0.888 | 0.914 | 0.008 / 0.005 |
+| LoRA r = 16 + head | 886k | 0.892 | 0.916 | 0.011 / 0.006 |
+| Full fine-tuning | 67.0M | 0.895 | 0.921 | 0.022 / 0.014 |
+
+Training time at 10%: head 72 s, LoRA ~170 s, full 350 s.
 
 ### Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`)
 

@@ -5,3 +5,11 @@ data/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+# LaTeX build files of the report draft (figure PDFs are needed to compile, so keep them)
+draft/*.aux
+draft/*.log
+draft/*.blg
+draft/*.bbl
+draft/*.out
+draft/main.pdf
+!draft/figures/*.pdf
