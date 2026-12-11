@@ -1,0 +1,10 @@
+# install torch first with CUDA:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+transformers==5.27.0
+peft==0.22.0
+accelerate==1.16.0
+scikit-learn==1.10.0
+pandas==3.1.2
+pyarrow==26.0.1
+numpy==2.5.5
+huggingface_hub==2.7.0

@@ -1,0 +1,9 @@
+# Kaggle data and the parquet copies (several GB; download the data from Kaggle)
+data/
+# per-comment scores (large, can be regenerated)
+results/scores/
+# course handouts
+*.pdf
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

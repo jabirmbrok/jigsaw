@@ -1,0 +1,62 @@
+== Rows
+train         1,804,874 rows, 45 columns
+test_public      97,320 rows, 45 columns
+test_private     97,320 rows, 45 columns
+test.csv         97,320 rows (no labels)
+test.csv ids found in test_public: 0, in test_private: 97,320 (so test.csv = the private test without labels)
+id overlap train/public/private: 0, 0, 0
+
+== Label: toxicity = fraction of annotators who said toxic; toxic = toxicity >= 0.5
+train         toxic 7.997% | toxicity == 0: 70.1% | 0 < t < 0.5: 21.9% | grey zone 0.4-0.6: 7.2%
+test_public   toxic 7.882% | toxicity == 0: 70.6% | 0 < t < 0.5: 21.5% | grey zone 0.4-0.6: 5.7%
+test_private  toxic 7.991% | toxicity == 0: 70.2% | 0 < t < 0.5: 21.9% | grey zone 0.4-0.6: 5.8%
+
+== Annotators per comment
+train         toxicity_annotator_count median 4, p10 4, p90 10, max 4936, share <= 6: 80.8%
+test_public   toxicity_annotator_count median 4, p10 4, p90 10, max 3053, share <= 6: 81.2%
+test_private  toxicity_annotator_count median 4, p10 4, p90 10, max 2436, share <= 6: 81.0%
+
+== Comment length (words)
+train         median 35, p90 128, p99 178, max 317
+test_public   median 35, p90 128, p99 179, max 335
+test_private  median 35, p90 127, p99 179, max 266
+train: 34,231 rows share their exact text with another row (10,179 distinct texts)
+
+== Identity labels (value = fraction of annotators who said the comment mentions it)
+train         rows with identity labels: 405,130 (22.4%); identity_annotator_count > 0: 405,130
+test_public   rows with identity labels: 21,293 (21.9%); identity_annotator_count > 0: 21,293
+test_private  rows with identity labels: 21,577 (22.2%); identity_annotator_count > 0: 21,577
+
+Per identity: n = comments with value >= 0.5; tox = toxic share inside that group
+identity                                 train n    tox   pub n   prv n  pub+prv    tox
+female                                    53,429  13.7%   2,553   2,602    5,155  13.4%
+male                                      44,484  15.0%   2,274   2,112    4,386  15.3%
+christian                                 40,423   9.1%   2,117   2,109    4,226   9.9%
+white                                     25,082  28.1%   1,274   1,178    2,452  30.3%
+muslim                                    21,006  22.8%     986   1,054    2,040  23.7%
+black                                     14,901  31.4%     758     761    1,519  33.1%
+homosexual_gay_or_lesbian                 10,997  28.4%     527     538    1,065  27.2%
+jewish                                     7,651  16.2%     424     411      835  16.5%
+psychiatric_or_mental_illness              4,889  21.1%     273     238      511  20.7%
+asian                                      4,578  12.4%     237     217      454  10.1%
+atheist                                    1,412  13.1%     131     149      280   7.5%
+transgender                                2,499  21.3%     131     129      260  19.6%
+latino                                     2,004  19.4%     104     121      225  22.7%
+heterosexual                               1,291  22.8%      75      66      141  20.6%
+buddhist                                     588  11.7%      26      27       53  13.2%
+hindu                                        580  10.5%      23      28       51   9.8%
+other_race_or_ethnicity                      508  18.7%      25      16       41  17.1%
+bisexual                                     287  21.6%      13      21       34  20.6%
+other_religion                               325  14.5%      14      15       29   3.4%
+intellectual_or_learning_disability           93   6.5%      10      14       24   4.2%
+physical_disability                           82   7.3%       6       3        9  11.1%
+other_sexual_orientation                      10  30.0%       0       1        1   0.0%
+other_gender                                  10  30.0%       0       0        0   nan%
+other_disability                               5  20.0%       0       0        0   nan%
+
+Identities with > 500 test comments (public + private): 9 -> ['male', 'female', 'homosexual_gay_or_lesbian', 'christian', 'jewish', 'muslim', 'black', 'white', 'psychiatric_or_mental_illness']
+
+== Created date
+train         2015-09-29 10:50:41.987077+00:00 .. 2017-11-11 01:01:10.822969+00:00
+test_public   2015-09-29 16:28:42.346126+00:00 .. 2017-11-11 00:55:27.310248+00:00
+test_private  2015-09-29 16:20:53.059406+00:00 .. 2017-11-11 00:58:26.909716+00:00

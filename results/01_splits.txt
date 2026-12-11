@@ -1,0 +1,20 @@
+train rows 1,804,874, distinct texts 1,780,823
+subset    1%:    18,049 rows, toxic 8.239%
+subset   10%:   180,488 rows, toxic 8.009%
+subset  100%: 1,804,874 rows, toxic 7.997%
+
+repeat 0, per fold: rows / toxic share
+  fold 0: 180,359  7.999%
+  fold 1: 180,596  7.995%
+  fold 2: 180,209  8.027%
+  fold 3: 180,420  7.997%
+  fold 4: 180,407  7.973%
+  fold 5: 180,697  8.003%
+  fold 6: 180,637  7.993%
+  fold 7: 180,462  8.007%
+  fold 8: 180,438  8.008%
+  fold 9: 180,649  7.968%
+
+share of rows with the same fold in repeat 0 and 1: 0.100 (about 0.1 expected)
+test_public: 1,522 of 97,320 comments (1.56%) have an exact copy in train
+test_private: 1,554 of 97,320 comments (1.60%) have an exact copy in train
