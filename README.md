@@ -59,6 +59,7 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | 2 | `code/02_baselines.py` | naive Bayes, kNN, logistic regression (guideline D) | ~20 min |
 | 2 | `code/02_baselines.py --mode cv` | 10-fold × 5 repeats on the 10% subset (guideline A) | ~20 min |
 | 3 | `code/03_distilbert.py` | DistilBERT with LoRA / full / head-only training (`--seed`, `--soft`, `--mitigate mask/reweight`); also scores the counterfactual templates | 1–7 min per run at 10%, ~35 min at 100% |
+| 3 | `code/03_distilbert.py --model deberta --accum 2` | the same with DeBERTa-v3-base (184M) → `results/03_deberta.jsonl`; `--accum 2` splits each batch of 32 into two of 16 so it fits in 8 GB | ~16 min at 10%, ~2 h at 100% |
 | 4 | `code/04_llm_prompting.py` | zero-/few-shot Qwen scoring (`--rows eval5k` for the 5k subset, `--rows cf` for the templates) | 1 s–30 min |
 | 5 | `code/05_identity_lr.py` | SQ1: LR weights of identity words, LR with masking / re-weighting | ~8 min |
 | 6 | `code/06_counterfactual.py` | SQ1: template test for every run that scored the templates | ~10 s |

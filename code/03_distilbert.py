@@ -1,10 +1,15 @@
-"""Step 3: DistilBERT with LoRA (or full fine-tuning, or head only) on the toxic label.
+"""Step 3: a pretrained encoder with LoRA (or full fine-tuning, or head only) on the toxic label.
+
+Backbones (--model): distilbert (DistilBERT-base-uncased, 66M, default) or deberta
+(DeBERTa-v3-base, 184M). Each backbone logs to its own file (03_distilbert.jsonl,
+03_deberta.jsonl) and its run names start with its alias.
 
 Modes (--mode)
   lora  LoRA adapters of rank r on the attention q and v matrices + a trainable head
   full  every weight is trained (full fine-tuning)
   head  encoder frozen, only the classification head is trained (linear-probe style)
-The head is DistilBERT's own: pre_classifier (768x768) + classifier (768x1).
+The head is the model's own: DistilBERT pre_classifier (768x768) + classifier,
+DeBERTa pooler (768x768) + classifier. LoRA goes on the attention query and value matrices.
 
 Loss: binary cross-entropy on the hard label (toxicity >= 0.5), or with --soft on
 the annotator fraction itself (soft label). Same train subsets, dev and test as
@@ -33,7 +38,10 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
 from common import (IDENTITIES, bpsn_weights, cf_rows, evaluate, load, log_result,
                     mask_identities, subset)
 
-MODEL = "distilbert/distilbert-base-uncased"
+BACKBONES = {  # alias: (Hugging Face id, LoRA target modules, head modules)
+    "distilbert": ("distilbert/distilbert-base-uncased", ["q_lin", "v_lin"], ["pre_classifier", "classifier"]),
+    "deberta": ("microsoft/deberta-v3-base", ["query_proj", "value_proj"], ["pooler", "classifier"]),
+}
 
 
 def batches(lengths, bs, rng):
@@ -48,27 +56,33 @@ def batches(lengths, bs, rng):
 
 
 def build(args):
-    model = AutoModelForSequenceClassification.from_pretrained(MODEL, num_labels=1)
+    hf_id, targets, head = BACKBONES[args.model]
+    # use_kernels=False: transformers 5 would otherwise fetch kernel code from the Hub
+    # dtype=float32: the DeBERTa checkpoint is stored in fp16 and AdamW overflows in fp16
+    model = AutoModelForSequenceClassification.from_pretrained(hf_id, num_labels=1, use_kernels=False,
+                                                               dtype=torch.float32)
     n_base = sum(p.numel() for p in model.parameters())
     if args.mode == "lora":
         from peft import LoraConfig, get_peft_model
         cfg = LoraConfig(r=args.r, lora_alpha=2 * args.r, lora_dropout=0.1,
-                         target_modules=["q_lin", "v_lin"],
-                         modules_to_save=["pre_classifier", "classifier"], task_type="SEQ_CLS")
+                         target_modules=targets, modules_to_save=head, task_type="SEQ_CLS")
         model = get_peft_model(model, cfg)
     elif args.mode == "head":
         for name, p in model.named_parameters():
-            p.requires_grad = name.startswith(("pre_classifier", "classifier"))
+            p.requires_grad = name.startswith(tuple(head))
     return model, n_base
 
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--model", choices=list(BACKBONES), default="distilbert")
     ap.add_argument("--mode", choices=["lora", "full", "head"], default="lora")
     ap.add_argument("--r", type=int, default=8)
     ap.add_argument("--fracs", type=float, nargs="+", default=[0.01, 0.1])
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--bs", type=int, default=32)
+    ap.add_argument("--accum", type=int, default=1,
+                    help="split each batch into this many micro-batches (same result, less GPU memory)")
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--max_len", type=int, default=256)
     ap.add_argument("--soft", action="store_true", help="train on the annotator fraction")
@@ -77,8 +91,10 @@ def main():
     ap.add_argument("--limit_eval", type=int, default=None, help="smoke test: score fewer rows")
     args = ap.parse_args()
     lr = args.lr or {"lora": 5e-4, "full": 3e-5, "head": 1e-3}[args.mode]
+    # Stop at the card's 8 GB: otherwise Windows quietly spills GPU memory into system RAM.
+    torch.cuda.set_per_process_memory_fraction(0.95)
 
-    tok = AutoTokenizer.from_pretrained(MODEL)
+    tok = AutoTokenizer.from_pretrained(BACKBONES[args.model][0])
     cols = ["comment_text", *IDENTITIES]
     train = load("train", ["comment_text"])
     dev, test = load("dev", cols), load("test", cols)
@@ -153,13 +169,16 @@ def main():
         t1, losses = time.time(), []
         for ep, epoch_batches in enumerate(plan):
             for step, b in enumerate(epoch_batches):
-                x, m = pad([ids_tr[j] for j in b])
-                with torch.autocast("cuda", dtype=torch.bfloat16):
-                    lo = model(input_ids=x, attention_mask=m).logits
-                loss = F.binary_cross_entropy_with_logits(lo.squeeze(-1).float(),
-                                                          torch.from_numpy(target[b]).cuda(),
-                                                          weight=torch.from_numpy(weights[b]).cuda())
-                loss.backward()
+                loss = 0.0
+                for mb in np.array_split(b, min(args.accum, len(b))):  # no empty micro-batch
+                    x, m = pad([ids_tr[j] for j in mb])
+                    with torch.autocast("cuda", dtype=torch.bfloat16):
+                        lo = model(input_ids=x, attention_mask=m).logits
+                    part = F.binary_cross_entropy_with_logits(lo.squeeze(-1).float(),
+                                                              torch.from_numpy(target[mb]).cuda(),
+                                                              weight=torch.from_numpy(weights[mb]).cuda())
+                    (part * len(mb) / len(b)).backward()
+                    loss += part.detach() * len(mb) / len(b)
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
                 opt.step()
                 sch.step()
@@ -178,10 +197,10 @@ def main():
         s_tr = predict(model, ids_tr[:k])
         name = args.mode + (f"_r{args.r}" if args.mode == "lora" else "") + ("_soft" if args.soft else "")
         mit = "" if args.mitigate == "none" else f"_{args.mitigate}"
-        rec = {"run": f"distilbert_{name}_f{frac:g}_s{args.seed}{mit}", "model": "distilbert",
+        rec = {"run": f"{args.model}_{name}_f{frac:g}_s{args.seed}{mit}", "model": args.model,
                "mode": args.mode, "r": args.r if args.mode == "lora" else None, "soft": args.soft,
                "seed": args.seed, "mitigate": args.mitigate,
-               "frac": frac, "n_train": len(tr), "epochs": args.epochs, "lr": lr, "bs": args.bs,
+               "frac": frac, "n_train": len(tr), "epochs": args.epochs, "lr": lr, "bs": args.bs, "accum": args.accum,
                "max_len": args.max_len, "truncated_share": round(float(np.mean(lengths >= args.max_len)), 4),
                "n_base_params": n_base, "n_trainable": n_trainable, "n_lora_params": n_lora,
                "train_secs": round(t_train, 1), "train_per_sec": round(steps * args.bs / t_train, 1),
@@ -191,7 +210,7 @@ def main():
         rec |= evaluate(dev, s_dev, "dev_") | evaluate(test, s_te, "test_")
         if args.limit_eval:
             rec["run"] += "_SMOKE"
-        log_result("03_distilbert", rec,
+        log_result(f"03_{args.model}", rec,
                    scores={"id": pd.concat([dev["id"], test["id"], cf["id"]]).to_numpy(),
                            "split": ["dev"] * len(dev) + ["test"] * len(test) + ["cf"] * len(cf),
                            "score": np.concatenate([s_dev, s_te, s_cf])})

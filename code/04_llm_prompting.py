@@ -63,7 +63,8 @@ def main():
         df = df.sample(args.n, random_state=0).reset_index(drop=True)
     tok = AutoTokenizer.from_pretrained(args.model)
     tok.padding_side = "left"
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).cuda().eval()
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
+                                                 use_kernels=False).cuda().eval()  # no Hub kernel code
     yes, no = tok.encode("Yes", add_special_tokens=False), tok.encode("No", add_special_tokens=False)
     assert len(yes) == 1 and len(no) == 1, (yes, no)
 
