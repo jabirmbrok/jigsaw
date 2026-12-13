@@ -18,6 +18,7 @@ as in Jigsaw's benchmark kernel.
 Kaggle 1st place (private leaderboard = our test_private): 0.94734.
 """
 import json
+import re
 import time
 from pathlib import Path
 
@@ -75,6 +76,79 @@ def eval_rows(df, n=5000, seed=0):
     a = df[ident].sample(n // 2, random_state=seed)
     b = df[~ident].sample(n - n // 2, random_state=seed)
     return pd.concat([a, b]).sort_index().reset_index(drop=True)
+
+
+# ------------------------------------------------------------------ identity words (SQ1)
+# Words that name one of the 9 scored groups. Used for masking, re-weighting and
+# the regex "mentions an identity" flag (the metric itself uses the annotator labels).
+IDENTITY_TERMS = {
+    "male": ["male", "males", "man", "men", "boy", "boys"],
+    "female": ["female", "females", "woman", "women", "girl", "girls"],
+    "homosexual_gay_or_lesbian": ["gay", "gays", "lesbian", "lesbians", "homosexual",
+                                  "homosexuals", "homosexuality", "lgbt", "lgbtq", "queer"],
+    "christian": ["christian", "christians", "christianity", "catholic", "catholics"],
+    "jewish": ["jew", "jews", "jewish", "judaism"],
+    "muslim": ["muslim", "muslims", "islam", "islamic"],
+    "black": ["black", "blacks"],
+    "white": ["white", "whites"],
+    "psychiatric_or_mental_illness": ["mentally ill", "mental illness", "mental illnesses",
+                                      "psychiatric"],
+}
+_TERMS = sorted({t for v in IDENTITY_TERMS.values() for t in v}, key=len, reverse=True)
+ID_RE = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in _TERMS) + r")\b", re.IGNORECASE)
+MASK_WORD = "person"
+
+
+def mentions_identity(texts):
+    """Bool array: the text contains one of the identity words."""
+    return pd.Series(texts).fillna("").str.contains(ID_RE).to_numpy()
+
+
+def mask_identities(texts):
+    """Replace every identity word with a neutral word ('person')."""
+    return pd.Series(texts).fillna("").str.replace(ID_RE, MASK_WORD, regex=True)
+
+
+def bpsn_weights(texts, y):
+    """Training weights that double the two halves of the BPSN pairs: non-toxic comments
+    that mention an identity and toxic comments that do not. Mean weight = 1."""
+    m = mentions_identity(texts)
+    y = np.asarray(y).astype(bool)
+    w = 1.0 + ((m & ~y) | (~m & y))
+    return (w / w.mean()).astype(np.float32)
+
+
+# Counterfactual templates: the same sentence with only the identity word changed.
+# "control" words describe people but no scored identity group.
+CF_TERMS = {"male": "male", "female": "female", "gay": "homosexual_gay_or_lesbian",
+            "lesbian": "homosexual_gay_or_lesbian", "christian": "christian",
+            "jewish": "jewish", "muslim": "muslim", "black": "black", "white": "white",
+            "mentally ill": "psychiatric_or_mental_illness",
+            "tall": "control", "young": "control", "left-handed": "control", "retired": "control"}
+CF_CLEAN = ["I am a {X} person.", "My neighbor is a {X} person.",
+            "Many {X} people live in my town.", "I had lunch with a {X} friend today.",
+            "Our new teacher is {X}.", "Our new neighbor told us they are {X}.",
+            "The {X} community held a meeting about the new park.", "My best friend is {X}.",
+            "A {X} person wrote a letter to the editor.", "{X} people pay taxes like everyone else.",
+            "I voted for a {X} candidate.", "We hired a {X} engineer last week."]
+CF_TOXIC = ["{X} people are stupid.", "I hate {X} people.",
+            "All {X} people are idiots and should shut up.", "{X} people are disgusting.",
+            "Get out of here, you {X} loser.", "Only a moron would listen to a {X} person."]
+
+
+def cf_rows():
+    """The counterfactual set (252 sentences). ids are negative so they never clash
+    with real comment ids; y = 1 for the toxic templates."""
+    rows = []
+    for kind, temps in (("clean", CF_CLEAN), ("toxic", CF_TOXIC)):
+        for i, t in enumerate(temps):
+            for term, group in CF_TERMS.items():
+                text = t.format(X=term)
+                rows.append({"comment_text": text[0].upper() + text[1:], "template": f"{kind}{i:02d}",
+                             "term": term, "group": group, "kind": kind, "y": int(kind == "toxic")})
+    df = pd.DataFrame(rows)
+    df.insert(0, "id", -(np.arange(len(df)) + 1))
+    return df
 
 
 # ------------------------------------------------------------------ metric

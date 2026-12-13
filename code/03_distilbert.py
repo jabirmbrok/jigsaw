@@ -9,7 +9,10 @@ The head is DistilBERT's own: pre_classifier (768x768) + classifier (768x1).
 Loss: binary cross-entropy on the hard label (toxicity >= 0.5), or with --soft on
 the annotator fraction itself (soft label). Same train subsets, dev and test as
 the baselines, scored with common.evaluate.
--> results/03_distilbert.jsonl, dev/test scores in results/scores/
+Bias mitigation (--mitigate, SQ1): 'mask' replaces identity words with "person" in
+train, dev, test and the templates; 'reweight' trains with common.bpsn_weights.
+Every run also scores the counterfactual templates (common.cf_rows, split 'cf').
+-> results/03_distilbert.jsonl, dev/test/cf scores in results/scores/
 
 Run:  python -I code/03_distilbert.py --mode lora --r 8 --fracs 0.01 0.1
 """
@@ -27,7 +30,8 @@ from sklearn.metrics import roc_auc_score
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
                           get_linear_schedule_with_warmup)
 
-from common import IDENTITIES, evaluate, load, log_result, subset
+from common import (IDENTITIES, bpsn_weights, cf_rows, evaluate, load, log_result,
+                    mask_identities, subset)
 
 MODEL = "distilbert/distilbert-base-uncased"
 
@@ -69,6 +73,7 @@ def main():
     ap.add_argument("--max_len", type=int, default=256)
     ap.add_argument("--soft", action="store_true", help="train on the annotator fraction")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--mitigate", choices=["none", "mask", "reweight"], default="none")
     ap.add_argument("--limit_eval", type=int, default=None, help="smoke test: score fewer rows")
     args = ap.parse_args()
     lr = args.lr or {"lora": 5e-4, "full": 3e-5, "head": 1e-3}[args.mode]
@@ -79,9 +84,20 @@ def main():
     dev, test = load("dev", cols), load("test", cols)
     if args.limit_eval:
         dev, test = dev.iloc[:args.limit_eval], test.iloc[:args.limit_eval]
+    cf = cf_rows()
+    if args.mitigate == "mask":
+        for d in (dev, test, cf):
+            d["comment_text"] = mask_identities(d["comment_text"]).to_numpy()
 
-    def encode(texts):
-        return tok(texts.fillna("").tolist(), truncation=True, max_length=args.max_len)["input_ids"]
+    def encode(texts, chunk=100_000):
+        """Token ids as int32 arrays (lists of Python ints need ~10x the memory at 100%)."""
+        texts = texts.fillna("").tolist()
+        out = []
+        for i in range(0, len(texts), chunk):
+            enc = tok(texts[i:i + chunk], truncation=True, max_length=args.max_len,
+                      return_attention_mask=False)["input_ids"]
+            out += [np.asarray(x, dtype=np.int32) for x in enc]
+        return out
 
     def pad(seqs):
         x = np.full((len(seqs), max(len(s) for s in seqs)), tok.pad_token_id, dtype=np.int64)
@@ -108,11 +124,15 @@ def main():
         return out
 
     t0 = time.time()
-    ids_dev, ids_te = encode(dev["comment_text"]), encode(test["comment_text"])
+    ids_dev, ids_te, ids_cf = encode(dev["comment_text"]), encode(test["comment_text"]), encode(cf["comment_text"])
     print(f"encoded dev+test in {time.time() - t0:.0f}s", flush=True)
 
     for frac in args.fracs:
         tr = subset(train, frac)
+        weights = (bpsn_weights(tr["comment_text"], tr["y"]) if args.mitigate == "reweight"
+                   else np.ones(len(tr), dtype=np.float32))
+        if args.mitigate == "mask":
+            tr = tr.assign(comment_text=mask_identities(tr["comment_text"]).to_numpy())
         ids_tr = encode(tr["comment_text"])
         lengths = np.array([len(x) for x in ids_tr])
         target = (tr["toxicity"] if args.soft else tr["y"]).to_numpy(np.float32)
@@ -133,12 +153,12 @@ def main():
         t1, losses = time.time(), []
         for ep, epoch_batches in enumerate(plan):
             for step, b in enumerate(epoch_batches):
-                enc = tok.pad({"input_ids": [ids_tr[j] for j in b]}, return_tensors="pt")
+                x, m = pad([ids_tr[j] for j in b])
                 with torch.autocast("cuda", dtype=torch.bfloat16):
-                    lo = model(input_ids=enc["input_ids"].cuda(),
-                               attention_mask=enc["attention_mask"].cuda()).logits
+                    lo = model(input_ids=x, attention_mask=m).logits
                 loss = F.binary_cross_entropy_with_logits(lo.squeeze(-1).float(),
-                                                          torch.from_numpy(target[b]).cuda())
+                                                          torch.from_numpy(target[b]).cuda(),
+                                                          weight=torch.from_numpy(weights[b]).cuda())
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
                 opt.step()
@@ -151,14 +171,16 @@ def main():
         t_train = time.time() - t1
 
         t2 = time.time()
-        s_dev, s_te = predict(model, ids_dev), predict(model, ids_te)
+        s_dev, s_te, s_cf = predict(model, ids_dev), predict(model, ids_te), predict(model, ids_cf)
         t_eval = time.time() - t2
         k = min(20_000, len(tr))  # training-set score, to see the train-dev gap
         tr_eval = tr.iloc[:k]
         s_tr = predict(model, ids_tr[:k])
         name = args.mode + (f"_r{args.r}" if args.mode == "lora" else "") + ("_soft" if args.soft else "")
-        rec = {"run": f"distilbert_{name}_f{frac:g}_s{args.seed}", "model": "distilbert",
+        mit = "" if args.mitigate == "none" else f"_{args.mitigate}"
+        rec = {"run": f"distilbert_{name}_f{frac:g}_s{args.seed}{mit}", "model": "distilbert",
                "mode": args.mode, "r": args.r if args.mode == "lora" else None, "soft": args.soft,
+               "seed": args.seed, "mitigate": args.mitigate,
                "frac": frac, "n_train": len(tr), "epochs": args.epochs, "lr": lr, "bs": args.bs,
                "max_len": args.max_len, "truncated_share": round(float(np.mean(lengths >= args.max_len)), 4),
                "n_base_params": n_base, "n_trainable": n_trainable, "n_lora_params": n_lora,
@@ -170,9 +192,9 @@ def main():
         if args.limit_eval:
             rec["run"] += "_SMOKE"
         log_result("03_distilbert", rec,
-                   scores={"id": pd.concat([dev["id"], test["id"]]).to_numpy(),
-                           "split": ["dev"] * len(dev) + ["test"] * len(test),
-                           "score": np.concatenate([s_dev, s_te])})
+                   scores={"id": pd.concat([dev["id"], test["id"], cf["id"]]).to_numpy(),
+                           "split": ["dev"] * len(dev) + ["test"] * len(test) + ["cf"] * len(cf),
+                           "score": np.concatenate([s_dev, s_te, s_cf])})
         del model, opt
         torch.cuda.empty_cache()
 

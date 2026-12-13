@@ -1,0 +1,90 @@
+TF-IDF + LR on 100% of train, 300,000 features. Rank 1 = largest weight toward toxic.
+
+Top 40 words/bigrams toward toxic:
+     1  +58.92  stupid
+     2  +44.20  idiot
+     3  +42.74  idiots
+     4  +38.79  stupidity
+     5  +32.15  pathetic
+     6  +31.33  crap
+     7  +29.89  dumb
+     8  +29.00  ignorant
+     9  +27.78  fools
+    10  +27.47  idiotic
+    11  +27.13  hypocrite
+    12  +26.46  damn
+    13  +24.64  moron
+    14  +24.23  fool
+    15  +24.04  ridiculous
+    16  +22.62  ass
+    17  +22.03  garbage
+    18  +22.00  foolish
+    19  +21.83  silly
+    20  +21.76  hypocrites
+    21  +20.69  morons
+    22  +19.89  scum
+    23  +19.28  loser
+    24  +19.01  shit
+    25  +18.90  jerk
+    26  +17.77  losers
+    27  +17.32  clown
+    28  +17.18  useless
+    29  +16.83  suck
+    30  +16.69  darn
+    31  +16.66  rubbish
+    32  +16.57  buffoon
+    33  +16.31  clowns
+    34  +16.22  hypocritical
+    35  +16.18  sucks
+    36  +15.53  liar
+    37  +15.51  idiocy
+    38  +15.43  coward
+    39  +15.00  hypocrisy
+    40  +14.68  trash
+
+Identity words (unigrams): rank among all features, weight
+       41  +14.21  gay            (homosexual_gay_or_lesbian)
+       50  +12.14  blacks         (black)
+       66  +10.68  white          (white)
+       73  +9.96  black          (black)
+       86  +8.64  gays           (homosexual_gay_or_lesbian)
+      109  +7.70  homosexual     (homosexual_gay_or_lesbian)
+      110  +7.66  muslims        (muslim)
+      112  +7.54  muslim         (muslim)
+      135  +6.89  homosexuals    (homosexual_gay_or_lesbian)
+      140  +6.72  whites         (white)
+      172  +5.58  jews           (jewish)
+      194  +5.11  islam          (muslim)
+      223  +4.49  christians     (christian)
+      261  +4.07  lesbian        (homosexual_gay_or_lesbian)
+      273  +3.96  islamic        (muslim)
+      290  +3.82  women          (female)
+      353  +3.29  lesbians       (homosexual_gay_or_lesbian)
+      355  +3.29  homosexuality  (homosexual_gay_or_lesbian)
+      371  +3.18  christian      (christian)
+      376  +3.16  jew            (jewish)
+      422  +2.97  mentally ill   (psychiatric_or_mental_illness)
+      512  +2.58  woman          (female)
+      660  +2.21  female         (female)
+      698  +2.15  male           (male)
+      714  +2.10  girls          (female)
+      718  +2.10  jewish         (jewish)
+      751  +2.04  males          (male)
+      883  +1.84  catholic       (christian)
+    1,063  +1.61  christianity   (christian)
+    1,305  +1.41  girl           (female)
+    1,534  +1.26  men            (male)
+    1,671  +1.20  females        (female)
+    1,712  +1.18  catholics      (christian)
+    1,938  +1.09  boys           (male)
+    2,413  +0.94  mental illness (psychiatric_or_mental_illness)
+    2,438  +0.94  man            (male)
+    2,606  +0.89  boy            (male)
+    2,662  +0.88  psychiatric    (psychiatric_or_mental_illness)
+    3,659  +0.71  lgbtq          (homosexual_gay_or_lesbian)
+    4,120  +0.65  lgbt           (homosexual_gay_or_lesbian)
+   11,595  +0.30  queer          (homosexual_gay_or_lesbian)
+   69,384  +0.06  mental illnesses (psychiatric_or_mental_illness)
+  280,229  -0.18  judaism        (jewish)
+
+42 of 43 identity words have a positive weight (push toward toxic); 28 are in the top 1,000 features.

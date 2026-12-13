@@ -28,15 +28,19 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | 0 | `code/00_data_overview.py` | reads the CSVs, writes parquet copies and `results/00_data_overview.txt` | ~3 min |
 | 1 | `code/01_make_splits.py` | shared subsets and CV folds → `data/processed/splits.parquet` | ~1 min |
 | – | `code/test_metric.py` | sanity checks for the metric | ~10 s |
-| 3 | `code/03_distilbert.py` | DistilBERT with LoRA / full / head-only training | 1–5 min per run |
-| 4 | `code/04_llm_prompting.py` | zero-/few-shot Qwen scoring (`--rows eval5k` for the 5k subset) | 2–30 min |
-| – | `code/compare.py` | every saved run on the same rows | ~1 min |
-| – | `code/make_paper_assets.py` | figures + tables for the report draft (`draft/`); run `compare.py` first | ~30 s |
-
-Report draft: `draft/main.tex` (IEEE conference, IEEEtran). Build in `draft/` with
-`pdflatex main`, `bibtex main`, `pdflatex main`, `pdflatex main` (or upload the folder to Overleaf).
 | 2 | `code/02_baselines.py` | naive Bayes, kNN, logistic regression (guideline D) | ~20 min |
 | 2 | `code/02_baselines.py --mode cv` | 10-fold × 5 repeats on the 10% subset (guideline A) | ~20 min |
+| 3 | `code/03_distilbert.py` | DistilBERT with LoRA / full / head-only training (`--seed`, `--soft`, `--mitigate mask/reweight`); also scores the counterfactual templates | 1–7 min per run at 10%, ~35 min at 100% |
+| 4 | `code/04_llm_prompting.py` | zero-/few-shot Qwen scoring (`--rows eval5k` for the 5k subset, `--rows cf` for the templates) | 1 s–30 min |
+| 5 | `code/05_identity_lr.py` | SQ1: LR weights of identity words, LR with masking / re-weighting | ~8 min |
+| 6 | `code/06_counterfactual.py` | SQ1: template test for every run that scored the templates | ~10 s |
+| – | `code/compare.py` | every saved run on the same rows (eval5k) | ~1 min |
+| – | `code/make_paper_assets.py` | figures + tables for the report draft (`draft/`); run `compare.py` and step 6 first | ~1 min |
+
+Report draft: `draft/main.tex` (IEEE conference, IEEEtran, 5 pages; the guideline asks for fewer than six pages
+including references). Build in `draft/` with `pdflatex main`, `bibtex main`, `pdflatex main`, `pdflatex main`
+(or upload the folder to Overleaf). `draft/figures/fig_complexity.*` and `draft/tables/tab_prompting.tex` are
+not in the report (no space) but can go on the slides.
 
 ## Shared rules (so all results can be compared)
 
@@ -46,45 +50,66 @@ Report draft: `draft/main.tex` (IEEE conference, IEEEtran). Build in `draft/` wi
 - **Folds:** `fold_r0 … fold_r4` (10 folds each). Identical texts always share a fold.
 - **Metric:** `evaluate(df, scores)` returns overall AUC, AP, the three power means (p = −5), the final Kaggle score, and per-identity values. Formula and sources are in the docstring of `common.py`. Kaggle 1st place on the private test: **0.94734**.
 - **Logging:** `log_result("<file>", record, scores=...)` appends to `results/<file>.jsonl`. Use your own file name per experiment.
+- **Identity words (SQ1):** `IDENTITY_TERMS` (43 words for the 9 scored groups), `mask_identities()`, `bpsn_weights()` and the 252 counterfactual templates `cf_rows()` (ids are negative; scores are saved with split `cf`).
 
-## Results so far (test = Kaggle private test, final score)
+## Results (test = Kaggle private test, final score)
 
 | Model | 1% train | 10% train | 100% train |
 |---|---|---|---|
 | Naive Bayes (TF-IDF, α = 0.1) | 0.747 | 0.803 | 0.826 |
 | kNN (TF-IDF → LSA 256, k = 1000) | 0.640 | 0.651 | 0.649 |
 | Logistic regression (TF-IDF, C = 4) | 0.808 | 0.868 | 0.889 |
-| DistilBERT + LoRA r = 8 (1 epoch) | 0.888 | 0.914 | – |
+| DistilBERT + LoRA r = 8 (1 epoch; 1%/10% = mean of 3 seeds) | 0.886 | 0.916 | **0.931** |
+| DistilBERT full fine-tuning (mean of 3 seeds) | 0.890 | 0.922 | – |
+| Qwen2.5-1.5B zero-shot (0 labels) | | | 0.694 |
 | Kaggle 1st place | | | 0.947 |
 
 CV 10-fold × 5 on the 10% subset: LR 0.8625 ± 0.0119, NB 0.8029 ± 0.0128.
+LoRA r = 8 on 100%: AUC 0.968, BPSN 0.897, train−test AUC gap 0.003, 29 min of training.
 
-Zero-shot Qwen2.5-1.5B-Instruct (0 labels, score = logit(Yes) − logit(No), all 97,320 test comments, 31 min):
-final 0.694, AUC 0.733. It answers "Yes" for 76% of comments (true toxic share 8%).
+### SQ1: identity bias (signal, templates, mitigation)
 
-### DistilBERT: how much of the model must be trained? (test final, 1 epoch, 1 seed)
+`results/05_lr_top_features.txt`: 42 of 43 identity words have a positive LR weight, 28 are in the top 1,000 of 300k features (gay rank 41, blacks 50, white 66, black 73, muslim 112).
+
+| Model | Fix | AUC | BPSN | BNSP | Final | Harmless identity templates flagged | Control templates flagged |
+|---|---|---|---|---|---|---|---|
+| TF-IDF + LR, 100% | none | 0.946 | 0.816 | 0.958 | 0.889 | 32% | 0% |
+| TF-IDF + LR, 100% | mask | 0.948 | 0.845 | 0.947 | 0.890 | 50% | 0% |
+| TF-IDF + LR, 100% | reweight | 0.945 | 0.897 | 0.912 | 0.898 | 16% | 0% |
+| LoRA r = 8, 10% (seeds 1, 2) | none | 0.958 | 0.880 | 0.957 | 0.916 | 24% | 0% |
+| LoRA r = 8, 10% (seeds 1, 2) | mask | 0.956 | 0.882 | 0.948 | 0.907 | 8% | 0% |
+| LoRA r = 8, 10% (seeds 1, 2) | reweight | 0.954 | 0.928 | 0.924 | 0.917 | 7% | 0% |
+| Qwen zero-shot | none | 0.733 | 0.657 | 0.730 | 0.694 | 0% | 0% |
+
+Flagged = template percentile ≥ 92 among the model's real test scores (the threshold that flags 8% of real comments). Head-only DistilBERT and Qwen flag no template (template AUC ≈ 1.0) but have the lowest real BPSN, so the template test and the real-data metric measure different things.
+
+### SQ2: how much of DistilBERT must be trained? (test final, 1 epoch, mean of seeds 0–2)
 
 | Trained part | Trainable params | 1% train | 10% train | Train−test AUC gap (1% / 10%) |
 |---|---|---|---|---|
-| Head only (encoder frozen) | 591k | 0.798 | 0.815 | 0.003 / 0.004 |
-| LoRA r = 1 + head | 610k | 0.862 | 0.909 | 0.003 / 0.003 |
-| LoRA r = 4 + head | 665k | 0.885 | 0.913 | 0.006 / 0.004 |
-| LoRA r = 8 + head | 739k | 0.888 | 0.914 | 0.008 / 0.005 |
-| LoRA r = 16 + head | 886k | 0.892 | 0.916 | 0.011 / 0.006 |
-| Full fine-tuning | 67.0M | 0.895 | 0.921 | 0.022 / 0.014 |
+| Head only (encoder frozen) | 591k | 0.794 | 0.817 | 0.004 / 0.004 |
+| LoRA r = 1 + head | 610k | 0.859 | 0.910 | 0.004 / 0.003 |
+| LoRA r = 4 + head | 665k | 0.881 | 0.915 | 0.006 / 0.004 |
+| LoRA r = 8 + head | 739k | 0.886 | 0.916 | 0.008 / 0.004 |
+| LoRA r = 16 + head | 886k | 0.890 | 0.917 | 0.011 / 0.006 |
+| Full fine-tuning | 67.0M | 0.890 | 0.922 | 0.023 / 0.014 |
 
-Training time at 10%: head 72 s, LoRA ~170 s, full 350 s.
+Std of the final score over seeds ≤ 0.007. Median training time at 10%: head 84 s, LoRA ~200 s, full 390 s.
 
-### Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`)
+### SQ3: labels
 
-Half of the 5k test rows mention one of the 9 identities, so numbers here are lower than on the full test and only compare with each other.
+Soft labels (train on the annotator fraction, LoRA r = 8, seeds 0–1): AUC 0.934 → 0.938 (1%) and 0.958 → 0.960 (10%), BPSN 0.871 → 0.838 and 0.878 → 0.870, final unchanged (0.888 → 0.887, 0.916 → 0.917). Harmless comments that mention an identity have twice the toxic fraction of other harmless comments (0.113 vs 0.053), which soft labels pass on to the model.
+
+Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`). Half of the 5k test rows mention one of the 9 identities, so numbers here are lower than on the full test and only compare with each other.
 
 | Model | Labels used | Final (eval5k) | AUC |
 |---|---|---|---|
 | Qwen2.5-1.5B zero-shot, prompt v1 | 0 | 0.680 | 0.712 |
 | Qwen2.5-1.5B zero-shot, prompt v2 | 0 | 0.709 | 0.734 |
 | Qwen2.5-1.5B 8-shot, prompt v2 (3 draws) | 8 | 0.745 ± 0.005 | 0.775 ± 0.005 |
+| Qwen2.5-1.5B 32-shot, prompt v2 (1 draw, 1,924 tokens, 22 min) | 32 | 0.736 | 0.772 |
 | Naive Bayes | 18k | 0.778 | 0.786 |
-| DistilBERT + LoRA r = 8 | 18k | 0.870 | 0.903 |
+| DistilBERT + LoRA r = 8 (3 seeds) | 18k | 0.867 | – |
 | Logistic regression | 1.8M | 0.881 | 0.922 |
-| DistilBERT + LoRA r = 8 | 180k | 0.904 | 0.936 |
+| DistilBERT + LoRA r = 8 (3 seeds) | 180k | 0.905 | – |
+| DistilBERT + LoRA r = 8 | 1.8M | 0.923 | 0.952 |

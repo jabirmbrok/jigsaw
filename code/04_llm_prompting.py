@@ -28,7 +28,7 @@ import torch
 import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from common import IDENTITIES, eval_rows, evaluate, load, log_result
+from common import IDENTITIES, cf_rows, eval_rows, evaluate, load, log_result
 
 SYSTEM = "You are a careful content moderator for the comment section of a news website."
 DEFINITION = ("A comment is toxic if it is rude, disrespectful, or unreasonable, and likely to "
@@ -50,12 +50,13 @@ def main():
     ap.add_argument("--draw", type=int, default=0)
     ap.add_argument("--bs", type=int, default=32)
     ap.add_argument("--prompt", choices=["v1", "v2"], default="v1")
-    ap.add_argument("--rows", choices=["all", "eval5k"], default="all",
-                    help="eval5k = the shared 5k subset (common.eval_rows)")
+    ap.add_argument("--rows", choices=["all", "eval5k", "cf"], default="all",
+                    help="eval5k = the shared 5k subset (common.eval_rows); "
+                         "cf = the counterfactual templates (common.cf_rows)")
     args = ap.parse_args()
     system, question = (SYSTEM, QUESTION) if args.prompt == "v1" else (SYSTEM_V2, QUESTION_V2)
 
-    df = load(args.split, ["comment_text", *IDENTITIES])
+    df = cf_rows() if args.rows == "cf" else load(args.split, ["comment_text", *IDENTITIES])
     if args.rows == "eval5k":
         df = eval_rows(df)
     if args.n:
@@ -104,7 +105,7 @@ def main():
     name = args.model.split("/")[-1]
     kind = "zeroshot" if not args.shots else f"fewshot{args.shots}_d{args.draw}"
     run = (f"{name}_{kind}" + ("_v2" if args.prompt == "v2" else "") + f"_{args.split}"
-           + ("_eval5k" if args.rows == "eval5k" else "") + (f"_n{args.n}" if args.n else ""))
+           + {"all": "", "eval5k": "_eval5k", "cf": "_cf"}[args.rows] + (f"_n{args.n}" if args.n else ""))
     y = df["y"].to_numpy()
     rec = {"run": run, "model": args.model, "shots": args.shots, "draw": args.draw,
            "prompt": args.prompt, "rows": args.rows,
@@ -120,8 +121,10 @@ def main():
            "recall_at_0": round(float(np.mean(score[y == 1] > 0)), 4),
            "false_pos_rate_at_0": round(float(np.mean(score[y == 0] > 0)), 4),
            "transformers": transformers.__version__}
-    rec |= evaluate(df, score, f"{args.split}_")
-    log_result("04_llm", rec, scores={"id": df["id"].to_numpy(), "split": args.split,
+    if args.rows != "cf":
+        rec |= evaluate(df, score, f"{args.split}_")
+    log_result("04_llm", rec, scores={"id": df["id"].to_numpy(),
+                                      "split": "cf" if args.rows == "cf" else args.split,
                                       "score": score, "yes_no_mass": mass})
 
 
