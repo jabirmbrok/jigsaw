@@ -13,11 +13,13 @@ Test set = Kaggle private test (97,320 comments), scored with the official bias 
 
 | Rank | Model | Final score | Notes |
 |---|---|---|---|
-| 🥇 1 | DistilBERT + LoRA r = 8, 100% of train | **0.931** | AUC 0.968, BPSN 0.897, 29 min of training, 1 seed |
-| 2 | DistilBERT full fine-tuning, 10% of train | 0.922 | mean of 3 seeds |
-| 3 | DistilBERT + LoRA r = 8, 10% of train | 0.916 | mean of 3 seeds |
+| 🥇 1 | Ensemble of 4 saved runs (rank average, weights chosen on dev) | **0.934** | BPSN 0.912; no new training, ~1 min on the CPU |
+| 2 | DistilBERT + LoRA r = 8, 100% of train | 0.931 | best single model; AUC 0.968, BPSN 0.897, 29 min of training, 1 seed |
+| 3 | DeBERTa-v3-base + LoRA r = 8, 10% of train | 0.925 | BPSN 0.905 with 10× less data than rank 2; 1 seed |
+| 4 | DistilBERT full fine-tuning, 10% of train | 0.922 | mean of 3 seeds |
+| 5 | DistilBERT + LoRA r = 8, 10% of train | 0.916 | mean of 3 seeds |
 | – | TF-IDF + logistic regression + re-weighting, 100% of train | 0.898 | best classic model |
-| – | Kaggle 1st place (ensemble) | 0.947 | our best single model is 0.016 below |
+| – | Kaggle 1st place (ensemble) | 0.947 | our best is 0.014 below |
 
 Least biased model: LoRA r = 8 on 10% + re-weighting (BPSN 0.928, the highest of all runs; final 0.917).
 
@@ -30,6 +32,10 @@ Key findings:
   jump; full fine-tuning adds only +0.006 at 10% and overfits most with few labels.
 - **SQ3:** LoRA on 1% of the labels (18k) nearly matches LR on all labels; more labels still help (0.931 with
   all). A 1.5B LLM without training scores 0.694; 8 examples in the prompt help (0.745 on eval5k), 32 do not.
+- **Bigger backbone:** DeBERTa-v3-base (184M) is slightly worse than DistilBERT (66M) on 1% (0.884 vs 0.888)
+  but better on 10% (0.925 vs 0.914), mostly through BPSN (0.905 vs 0.875). A bigger model needs more data.
+- **Ensemble:** the dev-chosen blend adds +0.003 over the best single model, almost all through BPSN
+  (0.897 → 0.912). It picks two re-weighted (SQ1) models, which are weaker alone, as small partners.
 
 ## Folder layout
 
@@ -63,6 +69,7 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | 4 | `code/04_llm_prompting.py` | zero-/few-shot Qwen scoring (`--rows eval5k` for the 5k subset, `--rows cf` for the templates) | 1 s–30 min |
 | 5 | `code/05_identity_lr.py` | SQ1: LR weights of identity words, LR with masking / re-weighting | ~8 min |
 | 6 | `code/06_counterfactual.py` | SQ1: template test for every run that scored the templates | ~10 s |
+| 7 | `code/07_ensemble.py` | ensembles of saved runs: weights chosen on dev only (greedy selection), test scored once; rebuilds `results/07_ensemble.jsonl` each time, so rerun it after new runs | ~1 min (CPU) |
 | – | `code/compare.py` | every saved run on the same rows (eval5k) | ~1 min |
 | – | `code/make_paper_assets.py` | figures + tables for the report draft (`draft/`); run `compare.py` and step 6 first | ~1 min |
 
@@ -90,11 +97,27 @@ not in the report (no space) but can go on the slides.
 | Logistic regression (TF-IDF, C = 4) | 0.808 | 0.868 | 0.889 |
 | DistilBERT + LoRA r = 8 (1 epoch; 1%/10% = mean of 3 seeds, 100% = seed 0) | 0.886 | 0.916 | **0.931** |
 | DistilBERT full fine-tuning (mean of 3 seeds) | 0.890 | 0.922 | – |
+| DeBERTa-v3-base + LoRA r = 8 (seed 0) | 0.884 | 0.925 | running |
+| Ensemble (step 7, see below) | | | **0.934** |
 | Qwen2.5-1.5B zero-shot (0 labels) | | | 0.694 |
 | Kaggle 1st place | | | 0.947 |
 
 CV 10-fold × 5 on the 10% subset: LR 0.8625 ± 0.0119, NB 0.8029 ± 0.0128.
 LoRA r = 8 on 100%: AUC 0.968, BPSN 0.897, train−test AUC gap 0.003, 29 min of training.
+
+### Ensemble (step 7)
+
+Every choice is made on dev (Kaggle public test); test (private) is scored once. Pool: 12 runs scored on all of
+dev and test (transformers trained on ≥ 10%, LR, NB). Greedy selection with replacement, 12 steps.
+
+| Blend | Members (weight) | AUC | Subgroup | BPSN | BNSP | Final |
+|---|---|---|---|---|---|---|
+| Best single (DistilBERT LoRA r = 8, 100%) | – | 0.9685 | 0.888 | 0.897 | 0.968 | 0.9306 |
+| Top 3 on dev, equal weights, rank average | LoRA 100%, DeBERTa 10%, full 10% s1 (1/3 each) | 0.9695 | 0.890 | 0.900 | 0.969 | 0.9319 |
+| **Greedy, rank average** | LoRA 100% (0.50), DeBERTa 10% (0.33), LoRA 10% reweight s2 (0.08), LR reweight (0.08) | 0.9699 | 0.889 | **0.912** | 0.964 | **0.9336** |
+| Greedy, power 3.5 (Kaggle 2nd-place blend) | LoRA 100% (0.58), DeBERTa 10% (0.33), LoRA 10% reweight s1 (0.08) | 0.9686 | 0.890 | 0.914 | 0.962 | 0.9335 |
+
+Dev scores of the same blends: 0.9304 / 0.9322 / 0.9317 (best single 0.9286), so the gain is not a dev artefact.
 
 ### SQ1: identity bias (signal, templates, mitigation)
 
