@@ -3,6 +3,34 @@
 ML final project, NTUST CS5087701, Fall 2026.
 Data: Kaggle 2019 competition (https://www.kaggle.com/competitions/jigsaw-unintended-bias-in-toxicity-classification), CC0.
 
+**Main question:** what does a beginner need to build a toxicity classifier that is accurate *and* not biased
+against identity groups? Sub-questions: **SQ1** which signal do the models use and where do they fail on
+identity groups, **SQ2** how much of a pretrained model must be trained, **SQ3** how many labels are needed.
+
+## Best results
+
+Test set = Kaggle private test (97,320 comments), scored with the official bias metric (final score).
+
+| Rank | Model | Final score | Notes |
+|---|---|---|---|
+| 🥇 1 | DistilBERT + LoRA r = 8, 100% of train | **0.931** | AUC 0.968, BPSN 0.897, 29 min of training, 1 seed |
+| 2 | DistilBERT full fine-tuning, 10% of train | 0.922 | mean of 3 seeds |
+| 3 | DistilBERT + LoRA r = 8, 10% of train | 0.916 | mean of 3 seeds |
+| – | TF-IDF + logistic regression + re-weighting, 100% of train | 0.898 | best classic model |
+| – | Kaggle 1st place (ensemble) | 0.947 | our best single model is 0.016 below |
+
+Least biased model: LoRA r = 8 on 10% + re-weighting (BPSN 0.928, the highest of all runs; final 0.917).
+
+Key findings:
+- **SQ1:** TF-IDF + LR gives a positive weight to 42 of 43 identity words and flags 32% of harmless template
+  sentences with an identity word (0% with a neutral word such as "tall"). Re-weighting raises BPSN
+  (LR 0.816 → 0.897, LoRA 0.880 → 0.928) but lowers BNSP, so the final score rises only a little. Masking
+  identity words does not help: the bias moves to the mask word "person".
+- **SQ2:** a frozen encoder is worse than TF-IDF + LR; LoRA r = 1 (18k extra parameters) gives the largest
+  jump; full fine-tuning adds only +0.006 at 10% and overfits most with few labels.
+- **SQ3:** LoRA on 1% of the labels (18k) nearly matches LR on all labels; more labels still help (0.931 with
+  all). A 1.5B LLM without training scores 0.694; 8 examples in the prompt help (0.745 on eval5k), 32 do not.
+
 ## Folder layout
 
 ```
@@ -52,14 +80,14 @@ not in the report (no space) but can go on the slides.
 - **Logging:** `log_result("<file>", record, scores=...)` appends to `results/<file>.jsonl`. Use your own file name per experiment.
 - **Identity words (SQ1):** `IDENTITY_TERMS` (43 words for the 9 scored groups), `mask_identities()`, `bpsn_weights()` and the 252 counterfactual templates `cf_rows()` (ids are negative; scores are saved with split `cf`).
 
-## Results (test = Kaggle private test, final score)
+## All results (test = Kaggle private test, final score)
 
 | Model | 1% train | 10% train | 100% train |
 |---|---|---|---|
 | Naive Bayes (TF-IDF, α = 0.1) | 0.747 | 0.803 | 0.826 |
 | kNN (TF-IDF → LSA 256, k = 1000) | 0.640 | 0.651 | 0.649 |
 | Logistic regression (TF-IDF, C = 4) | 0.808 | 0.868 | 0.889 |
-| DistilBERT + LoRA r = 8 (1 epoch; 1%/10% = mean of 3 seeds) | 0.886 | 0.916 | **0.931** |
+| DistilBERT + LoRA r = 8 (1 epoch; 1%/10% = mean of 3 seeds, 100% = seed 0) | 0.886 | 0.916 | **0.931** |
 | DistilBERT full fine-tuning (mean of 3 seeds) | 0.890 | 0.922 | – |
 | Qwen2.5-1.5B zero-shot (0 labels) | | | 0.694 |
 | Kaggle 1st place | | | 0.947 |
@@ -109,7 +137,7 @@ Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`). H
 | Qwen2.5-1.5B 8-shot, prompt v2 (3 draws) | 8 | 0.745 ± 0.005 | 0.775 ± 0.005 |
 | Qwen2.5-1.5B 32-shot, prompt v2 (1 draw, 1,924 tokens, 22 min) | 32 | 0.736 | 0.772 |
 | Naive Bayes | 18k | 0.778 | 0.786 |
-| DistilBERT + LoRA r = 8 (3 seeds) | 18k | 0.867 | – |
+| DistilBERT + LoRA r = 8 (3 seeds) | 18k | 0.867 | 0.903 |
 | Logistic regression | 1.8M | 0.881 | 0.922 |
-| DistilBERT + LoRA r = 8 (3 seeds) | 180k | 0.905 | – |
+| DistilBERT + LoRA r = 8 (3 seeds) | 180k | 0.905 | 0.938 |
 | DistilBERT + LoRA r = 8 | 1.8M | 0.923 | 0.952 |
