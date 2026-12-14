@@ -70,6 +70,7 @@ def tabular(name, head, rows):
 
 
 base, sq1, llm = jl("02_baselines"), jl("05_identity_lr"), jl("04_llm")
+deb, ens = jl("03_deberta"), jl("07_ensemble")
 cv = pd.read_json(RESULTS / "02_baselines_cv.jsonl", lines=True)
 cmp5k = pd.read_csv(RESULTS / "compare_eval5k.csv").set_index("run")
 cfr = pd.read_csv(RESULTS / "06_counterfactual.csv").set_index("run")
@@ -147,7 +148,7 @@ series = [
     ("Qwen2.5-1.5B prompt", AQUA, "^", q_pts),
     ("Naive Bayes", YELLOW, "D", [(N[f], cmp5k.loc[f"naive_bayes_f{f:g}", "final"]) for f in N]),
 ]
-fig, ax = plt.subplots(figsize=(3.5, 1.8), constrained_layout=True)
+fig, ax = plt.subplots(figsize=(3.5, 1.5), constrained_layout=True)
 for name, color, marker, pts in series:
     xs, ys = zip(*pts)
     ax.plot(xs, ys, color=color, marker=marker, zorder=3, label=name)
@@ -180,7 +181,7 @@ models = [  # name, colour, marker, BPSN per group, runs that scored the templat
 order = sorted(EVAL_IDENTITIES, key=lambda g: models[0][3][g])
 clean = cfg_[cfg_["kind"] == "clean"]
 gorder = ["control"] + order
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 2.05), constrained_layout=True)
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 1.75), constrained_layout=True)
 for name, color, marker, bpsn, rr in models:
     a1.scatter([bpsn[g] for g in order], np.arange(len(order)) + 1, color=color, marker=marker,
                s=18, zorder=3, label=name, edgecolors="white", linewidths=0.5)
@@ -205,27 +206,55 @@ save(fig, "fig_identity")
 
 
 # ---------- Table: main results on the full private test set ----------
-def row(name, labels, r):
-    return (f"{name} & {labels} & {f3(r['test_auc'])} & {f3(r['test_pm_subgroup_auc'])} & "
-            f"{f3(r['test_pm_bpsn_auc'])} & {f3(r['test_pm_bnsp_auc'])} & "
-            f"\\textbf{{{f3(r['test_final'])}}} \\\\")
-
-
+# One row per model: final score per training-set size, then the metric parts for the
+# largest size the model was trained on (its rightmost final score). Best per column in bold.
 COLS = ["test_auc", "test_pm_subgroup_auc", "test_pm_bpsn_auc", "test_pm_bnsp_auc", "test_final"]
+PARTS = ["test_auc", "test_pm_subgroup_auc", "test_pm_bpsn_auc", "test_pm_bnsp_auc"]
+
+
+def by_size(get):  # {frac: record or None}
+    return {f: get(f) for f in N}
+
+
+def bert_mean(cfg):
+    return by_size(lambda f: runs(cfg, f)[COLS].mean() if len(runs(cfg, f)) else None)
+
+
+def deb_run(f):
+    name = f"deberta_lora_r8_f{f:g}_s0"
+    return deb.loc[name] if name in deb.index else None
+
+
+table = [  # label, records by size, midrule before the row
+    ("Naive Bayes", by_size(lambda f: base.loc[f"naive_bayes_f{f:g}"]), False),
+    ("$k$NN (LSA)", by_size(lambda f: base.loc[f"knn_f{f:g}"]), False),
+    ("TF-IDF + LR", by_size(lambda f: base.loc[f"logreg_f{f:g}"]), False),
+    ("DistilBERT LoRA $r{=}8^\\ast$", bert_mean("lora8"), True),
+    ("DistilBERT full$^\\ast$", bert_mean("full"), False),
+    ("DeBERTa-v3 LoRA $r{=}8$", by_size(deb_run), False),
+]
+if "ensemble_greedy_rank" in ens.index:
+    table.append(("Ensemble of 3 runs", {0.01: None, 0.1: None, 1.0: ens.loc["ensemble_greedy_rank"]}, True))
+cells = []
+for label, recs, rule in table:
+    finals = [recs[f]["test_final"] if recs[f] is not None else np.nan for f in N]
+    last = recs[max(f for f in N if recs[f] is not None)]
+    cells.append((label, finals + [last[c] for c in PARTS], rule))
+best = np.nanmax(np.array([v for _, v, _ in cells]), axis=0)
 lines = []
-for model, label in [("naive_bayes", "Naive Bayes"), ("knn", "$k$NN (LSA)"), ("logreg", "TF-IDF + LR")]:
-    for f in N:
-        lines.append(row(label, LAB[f], base.loc[f"{model}_f{f:g}"]))
-    lines.append("\\midrule")
-for c, label in [("lora8", "DistilBERT LoRA $r{=}8$"), ("full", "DistilBERT full")]:
-    for f in N:
-        d = runs(c, f)
-        if len(d):
-            lines.append(row(label, LAB[f] + ("$^\\ast$" if len(d) > 1 else ""), d[COLS].mean()))
+for label, vals, rule in cells:
+    if rule:
+        lines.append("\\midrule")
+    txt = [("--" if v != v else f"\\textbf{{{f3(v)}}}" if f3(v) == f3(b) else f3(v)) for v, b in zip(vals, best)]
+    lines.append(f"{label} & " + " & ".join(txt) + " \\\\")
+q = llm.loc["Qwen2.5-1.5B-Instruct_zeroshot_test"]
 lines.append("\\midrule")
-lines.append(row("Qwen2.5-1.5B zero-shot", "0", llm.loc["Qwen2.5-1.5B-Instruct_zeroshot_test"]))
-tabular("tab_main", "\\begin{tabular}{lrccccc}\n\\toprule\n"
-        "Model & Labels & AUC & Sub & BPSN & BNSP & Final \\\\\n\\midrule\n", lines)
+lines.append(f"Qwen2.5-1.5B, 0 labels & \\multicolumn{{3}}{{c}}{{{f3(q['test_final'])}}} & "
+             + " & ".join(f3(q[c]) for c in PARTS) + " \\\\")
+tabular("tab_main", "\\begin{tabular}{lccc@{\\hspace{0.7em}}cccc}\n\\toprule\n"
+        " & \\multicolumn{3}{c}{Final score} & \\multicolumn{4}{c}{Largest set} \\\\\n"
+        "\\cmidrule(lr){2-4}\\cmidrule(lr){5-8}\n"
+        "Model & 18k & 180k & 1.8M & AUC & Sub & BPSN & BNSP \\\\\n\\midrule\n", lines)
 
 # ---------- Table: complexity sweep (means over seeds) ----------
 lines = []
@@ -333,6 +362,9 @@ if len(runs("lora8", 1.0)):
           f"{r['test_pm_bpsn_auc']:.4f} gap {r['gap']:.4f} train {r['train_secs']:.0f}s; eval5k "
           f"{bert5k('lora8', 1.0):.4f}")
 print("LoRA r8 eval5k 1%/10%:", round(bert5k("lora8", 0.01), 4), round(bert5k("lora8", 0.1), 4))
+deb["gap"] = deb["train_auc"] - deb["test_auc"]
+print("DeBERTa:", deb[["test_final", "test_auc", "test_pm_bpsn_auc", "gap", "train_secs"]].round(4).to_dict("index"))
+print("Ensembles:", ens[["dev_final", "test_final", "test_pm_bpsn_auc", "test_pm_bnsp_auc"]].round(4).to_dict("index"))
 if fs32:
     print("32-shot:", llm.loc[fs32, ["test_final", "test_auc", "secs", "mean_prompt_tokens"]].to_dict("records"))
 print("\nCounterfactual summary:\n", cfr.drop(columns=["n_ref"]).round(3).to_string())
