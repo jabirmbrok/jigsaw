@@ -14,8 +14,12 @@ DeBERTa pooler (768x768) + classifier. LoRA goes on the attention query and valu
 Loss: binary cross-entropy on the hard label (toxicity >= 0.5), or with --soft on
 the annotator fraction itself (soft label). Same train subsets, dev and test as
 the baselines, scored with common.evaluate.
+--aux adds 7 auxiliary outputs (toxicity fraction + the 6 subtype fractions, see AUX_COLS)
+trained with BCE on the annotator fractions; only the main output is scored.
+--targets all puts LoRA on every linear layer of the encoder, not only on q and v.
 Bias mitigation (--mitigate, SQ1): 'mask' replaces identity words with "person" in
-train, dev, test and the templates; 'reweight' trains with common.bpsn_weights.
+train, dev, test and the templates; 'reweight' trains with common.bpsn_weights;
+'idweight' uses the identity label columns (Kaggle-kernel weights, see id_weights).
 Every run also scores the counterfactual templates (common.cf_rows, split 'cf').
 -> results/03_distilbert.jsonl, dev/test/cf scores in results/scores/
 
@@ -35,13 +39,31 @@ from sklearn.metrics import roc_auc_score
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
                           get_linear_schedule_with_warmup)
 
-from common import (IDENTITIES, bpsn_weights, cf_rows, evaluate, load, log_result,
-                    mask_identities, subset)
+from common import (EVAL_IDENTITIES, IDENTITIES, bpsn_weights, cf_rows, evaluate, load,
+                    log_result, mask_identities, subset)
 
 BACKBONES = {  # alias: (Hugging Face id, LoRA target modules, head modules)
     "distilbert": ("distilbert/distilbert-base-uncased", ["q_lin", "v_lin"], ["pre_classifier", "classifier"]),
     "deberta": ("microsoft/deberta-v3-base", ["query_proj", "value_proj"], ["pooler", "classifier"]),
 }
+# --targets all: every linear layer inside the encoder blocks (regex on module names)
+ALL_LINEAR = {
+    "distilbert": r".*transformer\.layer\.\d+\..*(q_lin|k_lin|v_lin|out_lin|lin1|lin2)$",
+    "deberta": r".*encoder\.layer\.\d+\..*(query_proj|key_proj|value_proj|dense)$",
+}
+AUX_COLS = ["toxicity", "severe_toxicity", "obscene", "identity_attack", "insult", "threat",
+            "sexual_explicit"]
+
+
+def id_weights(df):
+    """Kaggle-kernel style weights from the identity label columns (>= 0.5, missing = no):
+    background negative 1, background positive 2, identity negative 3, identity positive 3.
+    Identity comments count in the Subgroup and BPSN/BNSP AUCs, so they get more weight.
+    Mean weight = 1."""
+    m = (df[EVAL_IDENTITIES].fillna(0).to_numpy() >= 0.5).any(axis=1)
+    y = df["y"].to_numpy().astype(bool)
+    w = 1.0 + 2 * m + (y & ~m)
+    return (w / w.mean()).astype(np.float32)
 
 
 def batches(lengths, bs, rng):
@@ -55,15 +77,41 @@ def batches(lengths, bs, rng):
     return [out[i] for i in rng.permutation(len(out))]
 
 
+def ram_guard(limit, every=15):
+    """Stop the run cleanly (KeyboardInterrupt in the main thread) when system RAM use stays
+    above limit percent for two checks in a row, before Windows runs out of memory."""
+    if not limit:
+        return
+    import _thread, os, threading
+    import psutil
+
+    def watch():
+        high = 0
+        while True:
+            time.sleep(every)
+            pct = psutil.virtual_memory().percent
+            high = high + 1 if pct > limit else 0
+            if high >= 2:
+                print(f"RAM GUARD: system RAM {pct:.0f}% > {limit:.0f}%, stopping the run", flush=True)
+                _thread.interrupt_main()
+                time.sleep(60)
+                os._exit(3)  # main thread did not stop within a minute
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def build(args):
     hf_id, targets, head = BACKBONES[args.model]
     # use_kernels=False: transformers 5 would otherwise fetch kernel code from the Hub
     # dtype=float32: the DeBERTa checkpoint is stored in fp16 and AdamW overflows in fp16
-    model = AutoModelForSequenceClassification.from_pretrained(hf_id, num_labels=1, use_kernels=False,
+    n_out = 1 + len(AUX_COLS) if args.aux else 1
+    model = AutoModelForSequenceClassification.from_pretrained(hf_id, num_labels=n_out, use_kernels=False,
                                                                dtype=torch.float32)
     n_base = sum(p.numel() for p in model.parameters())
     if args.mode == "lora":
         from peft import LoraConfig, get_peft_model
+        if args.targets == "all":
+            targets = ALL_LINEAR[args.model]
         cfg = LoraConfig(r=args.r, lora_alpha=2 * args.r, lora_dropout=0.1,
                          target_modules=targets, modules_to_save=head, task_type="SEQ_CLS")
         model = get_peft_model(model, cfg)
@@ -86,17 +134,25 @@ def main():
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--max_len", type=int, default=256)
     ap.add_argument("--soft", action="store_true", help="train on the annotator fraction")
+    ap.add_argument("--aux", action="store_true", help="add the 7 auxiliary fraction outputs")
+    ap.add_argument("--aux_w", type=float, default=1.0, help="weight of the mean auxiliary loss")
+    ap.add_argument("--targets", choices=["qv", "all"], default="qv",
+                    help="LoRA on the attention q and v matrices, or on every encoder linear layer")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--mitigate", choices=["none", "mask", "reweight"], default="none")
+    ap.add_argument("--mitigate", choices=["none", "mask", "reweight", "idweight"], default="none")
+    ap.add_argument("--max_ram", type=float, default=90.0,
+                    help="stop the run when system RAM use stays above this percent (0 = off)")
     ap.add_argument("--limit_eval", type=int, default=None, help="smoke test: score fewer rows")
     args = ap.parse_args()
+    ram_guard(args.max_ram)
     lr = args.lr or {"lora": 5e-4, "full": 3e-5, "head": 1e-3}[args.mode]
     # Stop at the card's 8 GB: otherwise Windows quietly spills GPU memory into system RAM.
     torch.cuda.set_per_process_memory_fraction(0.95)
 
     tok = AutoTokenizer.from_pretrained(BACKBONES[args.model][0])
     cols = ["comment_text", *IDENTITIES]
-    train = load("train", ["comment_text"])
+    train = load("train", ["comment_text"]
+                 + (AUX_COLS if args.aux else []) + (EVAL_IDENTITIES if args.mitigate == "idweight" else []))
     dev, test = load("dev", cols), load("test", cols)
     if args.limit_eval:
         dev, test = dev.iloc[:args.limit_eval], test.iloc[:args.limit_eval]
@@ -107,11 +163,10 @@ def main():
 
     def encode(texts, chunk=100_000):
         """Token ids as int32 arrays (lists of Python ints need ~10x the memory at 100%)."""
-        texts = texts.fillna("").tolist()
         out = []
-        for i in range(0, len(texts), chunk):
-            enc = tok(texts[i:i + chunk], truncation=True, max_length=args.max_len,
-                      return_attention_mask=False)["input_ids"]
+        for i in range(0, len(texts), chunk):  # one chunk of Python strings at a time
+            enc = tok(texts.iloc[i:i + chunk].fillna("").tolist(), truncation=True,
+                      max_length=args.max_len, return_attention_mask=False)["input_ids"]
             out += [np.asarray(x, dtype=np.int32) for x in enc]
         return out
 
@@ -134,7 +189,7 @@ def main():
                 n = max(1, max_tokens // int(lens[order[min(i + 1023, len(order) - 1)]]))
                 b = order[i:i + min(n, 1024)]
                 x, m = pad([ids[j] for j in b])
-                out[b] = model(input_ids=x, attention_mask=m).logits.squeeze(-1).float().cpu().numpy()
+                out[b] = model(input_ids=x, attention_mask=m).logits[:, 0].float().cpu().numpy()
                 i += len(b)
         model.train()
         return out
@@ -143,13 +198,19 @@ def main():
     ids_dev, ids_te, ids_cf = encode(dev["comment_text"]), encode(test["comment_text"]), encode(cf["comment_text"])
     print(f"encoded dev+test in {time.time() - t0:.0f}s", flush=True)
 
-    for frac in args.fracs:
+    dev, test, cf = (d.drop(columns="comment_text") for d in (dev, test, cf))  # tokens are enough now
+    for k, frac in enumerate(args.fracs):
         tr = subset(train, frac)
+        if k == len(args.fracs) - 1:
+            del train  # last subset: the full table is not needed any more
         weights = (bpsn_weights(tr["comment_text"], tr["y"]) if args.mitigate == "reweight"
+                   else id_weights(tr) if args.mitigate == "idweight"
                    else np.ones(len(tr), dtype=np.float32))
+        aux = tr[AUX_COLS].fillna(0).to_numpy(np.float32) if args.aux else None
         if args.mitigate == "mask":
             tr = tr.assign(comment_text=mask_identities(tr["comment_text"]).to_numpy())
         ids_tr = encode(tr["comment_text"])
+        tr = tr.drop(columns="comment_text")
         lengths = np.array([len(x) for x in ids_tr])
         target = (tr["toxicity"] if args.soft else tr["y"]).to_numpy(np.float32)
 
@@ -174,9 +235,13 @@ def main():
                     x, m = pad([ids_tr[j] for j in mb])
                     with torch.autocast("cuda", dtype=torch.bfloat16):
                         lo = model(input_ids=x, attention_mask=m).logits
-                    part = F.binary_cross_entropy_with_logits(lo.squeeze(-1).float(),
-                                                              torch.from_numpy(target[mb]).cuda(),
+                    lo = lo.float()
+                    part = F.binary_cross_entropy_with_logits(lo[:, 0], torch.from_numpy(target[mb]).cuda(),
                                                               weight=torch.from_numpy(weights[mb]).cuda())
+                    if args.aux:  # mean BCE over the 7 fraction outputs, same sample weights
+                        a = F.binary_cross_entropy_with_logits(lo[:, 1:], torch.from_numpy(aux[mb]).cuda(),
+                                                               reduction="none").mean(1)
+                        part = part + args.aux_w * (a * torch.from_numpy(weights[mb]).cuda()).mean()
                     (part * len(mb) / len(b)).backward()
                     loss += part.detach() * len(mb) / len(b)
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
@@ -195,10 +260,15 @@ def main():
         k = min(20_000, len(tr))  # training-set score, to see the train-dev gap
         tr_eval = tr.iloc[:k]
         s_tr = predict(model, ids_tr[:k])
-        name = args.mode + (f"_r{args.r}" if args.mode == "lora" else "") + ("_soft" if args.soft else "")
+        name = (args.mode + (f"_r{args.r}" if args.mode == "lora" else "")
+                + ("_all" if args.mode == "lora" and args.targets == "all" else "")
+                + ("_soft" if args.soft else "") + ("_aux" if args.aux else "")
+                + (f"_lr{args.lr:g}" if args.lr else ""))
         mit = "" if args.mitigate == "none" else f"_{args.mitigate}"
         rec = {"run": f"{args.model}_{name}_f{frac:g}_s{args.seed}{mit}", "model": args.model,
                "mode": args.mode, "r": args.r if args.mode == "lora" else None, "soft": args.soft,
+               "aux": args.aux, "aux_w": args.aux_w if args.aux else None,
+               "targets": args.targets if args.mode == "lora" else None,
                "seed": args.seed, "mitigate": args.mitigate,
                "frac": frac, "n_train": len(tr), "epochs": args.epochs, "lr": lr, "bs": args.bs, "accum": args.accum,
                "max_len": args.max_len, "truncated_share": round(float(np.mean(lengths >= args.max_len)), 4),

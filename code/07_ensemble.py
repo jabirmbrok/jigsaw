@@ -35,7 +35,11 @@ from common import EVAL_IDENTITIES, KAGGLE_TOP, POWER, RESULTS, evaluate, load, 
 # Models that can join. Only runs scored on all of dev and test; the few-shot LLM
 # runs only scored the 5k subset. Weak 1% runs are left out to keep the search short.
 POOL = [
-    "deberta_lora_r8_f1_s0",            # skipped until the 100% run has finished
+    "deberta_lora_r16_all_aux_lr0.0002_f1_s0_idweight",  # best single run (test 0.942)
+    "deberta_lora_r8_f1_s0",
+    "deberta_lora_r16_all_aux_lr0.0002_f0.1_s0_idweight", "deberta_lora_r16_all_aux_f0.1_s0_idweight",
+    "deberta_lora_r16_all_f0.1_s0", "deberta_lora_r8_aux_f0.1_s0_idweight",
+    "deberta_lora_r8_f0.1_s0_idweight", "deberta_lora_r8_aux_f0.1_s0",
     "distilbert_lora_r8_f1_s0",
     "deberta_lora_r8_f0.1_s0",
     "distilbert_full_f0.1_s0", "distilbert_full_f0.1_s1", "distilbert_full_f0.1_s2",

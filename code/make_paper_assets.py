@@ -220,9 +220,12 @@ def bert_mean(cfg):
     return by_size(lambda f: runs(cfg, f)[COLS].mean() if len(runs(cfg, f)) else None)
 
 
-def deb_run(f):
-    name = f"deberta_lora_r8_f{f:g}_s0"
+def deb_run(f, recipe="lora_r8_f{f:g}_s0"):
+    name = "deberta_" + recipe.format(f=f)
     return deb.loc[name] if name in deb.index else None
+
+
+BEST_RECIPE = "lora_r16_all_aux_lr0.0002_f{f:g}_s0_idweight"  # LoRA on all layers + aux + idweight
 
 
 table = [  # label, records by size, midrule before the row
@@ -232,6 +235,7 @@ table = [  # label, records by size, midrule before the row
     ("DistilBERT LoRA $r{=}8^\\ast$", bert_mean("lora8"), True),
     ("DistilBERT full$^\\ast$", bert_mean("full"), False),
     ("DeBERTa-v3 LoRA $r{=}8$", by_size(deb_run), False),
+    ("DeBERTa-v3, our recipe", by_size(lambda f: deb_run(f, BEST_RECIPE)), False),
 ]
 if "ensemble_greedy_rank" in ens.index:
     table.append(("Ensemble of 3 runs", {0.01: None, 0.1: None, 1.0: ens.loc["ensemble_greedy_rank"]}, True))

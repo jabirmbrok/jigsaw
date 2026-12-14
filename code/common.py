@@ -24,7 +24,12 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 from sklearn.metrics import average_precision_score, roc_auc_score
+
+# Arrow's default pool (mimalloc) keeps ~1.2 GB after reading train.parquet; the system
+# pool gives it back, so the GPU runs fit next to other programs in 16 GB of RAM.
+pa.set_memory_pool(pa.system_memory_pool())
 
 ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"

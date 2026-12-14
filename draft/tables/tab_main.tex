@@ -11,9 +11,10 @@ TF-IDF + LR & 0.808 & 0.868 & 0.889 & 0.946 & 0.838 & 0.816 & 0.958 \\
 \midrule
 DistilBERT LoRA $r{=}8^\ast$ & 0.886 & 0.916 & 0.931 & 0.968 & 0.888 & 0.897 & \textbf{0.968} \\
 DistilBERT full$^\ast$ & \textbf{0.890} & 0.922 & -- & 0.963 & 0.879 & 0.879 & 0.966 \\
-DeBERTa-v3 LoRA $r{=}8$ & 0.884 & \textbf{0.925} & 0.935 & 0.971 & 0.892 & 0.909 & \textbf{0.968} \\
+DeBERTa-v3 LoRA $r{=}8$ & 0.884 & 0.925 & 0.935 & 0.971 & 0.892 & 0.909 & \textbf{0.968} \\
+DeBERTa-v3, our recipe & -- & \textbf{0.932} & \textbf{0.942} & 0.973 & 0.898 & \textbf{0.936} & 0.960 \\
 \midrule
-Ensemble of 3 runs & -- & -- & \textbf{0.937} & \textbf{0.972} & \textbf{0.895} & \textbf{0.915} & 0.967 \\
+Ensemble of 3 runs & -- & -- & \textbf{0.942} & \textbf{0.974} & \textbf{0.899} & 0.933 & 0.963 \\
 \midrule
 Qwen2.5-1.5B, 0 labels & \multicolumn{3}{c}{0.694} & 0.733 & 0.657 & 0.657 & 0.730 \\
 \bottomrule

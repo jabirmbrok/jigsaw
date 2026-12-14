@@ -39,8 +39,8 @@ template sentences that contain one (0\% with neutral words). Re-weighting the t
 comments raises its worst-case identity AUC (BPSN) from 0.816 to 0.897, while masking
 identity words does not help. DistilBERT with LoRA ($r=8$) nearly matches it with 1\% of the
 labels and reaches 0.931 with all; training only 18k parameters inside attention gives most
-of the gain over a frozen encoder. DeBERTa-v3 reaches 0.935 and an ensemble of three runs
-0.937, 0.010 below the best Kaggle score. A 1.5B language model without training scores
+of the gain over a frozen encoder. Our DeBERTa-v3 recipe reaches 0.942, 0.005 below the
+best Kaggle score. A 1.5B language model without training scores
 0.694 and calls 76\% of the comments toxic (true share 8\%).
 \end{abstract}
 
@@ -211,9 +211,11 @@ loss is replaced by the annotator fraction $t_i\in[0,1]$.
 
 \emph{Larger backbone and ensemble.} We repeat LoRA $r=8$ with
 DeBERTa-v3-base~\cite{he2023debertav3} (184M parameters, seed 0, weights in fp32, each batch
-computed as two halves to fit in 8~GB). We also blend 13 saved runs by a weighted mean of
-their score ranks, with weights from greedy ensemble selection~\cite{caruana2004ensemble} on
-dev; test is scored once.
+computed as two halves to fit in 8~GB). \emph{Our recipe} adds LoRA $r=16$ on every linear
+layer (2.65M parameters), seven auxiliary outputs (toxic fraction and six subtypes) and
+weights 1/2/3 for non-toxic, toxic and identity comments, at learning rate $2\cdot10^{-4}$.
+We also blend 20 saved runs by their score ranks, with weights from greedy ensemble
+selection~\cite{caruana2004ensemble} on dev.
 
 \subsection{Bias tests and mitigation (SQ1)}
 \emph{Counterfactual templates.} Following~\cite{dixon2018measuring}, we wrote 12 harmless
@@ -379,11 +381,11 @@ scale; 0 = zero-shot). The error bar is the std over three few-shot draws.}
 \end{figure}
 
 \subsection{Larger backbone and ensemble}
-\todo{owner.} DeBERTa-v3 (Table~\ref{tab:main}) is no better than DistilBERT LoRA $r=8$ on
-1\% (0.884 vs.\ 0.886) but better on 10\% and all labels (0.925, 0.935), mostly through BPSN,
-at 3.6 times the training time: a larger model needs enough labels. The ensemble (DeBERTa
-0.8, DistilBERT 0.1, a re-weighted LoRA run 0.1) adds 0.002 on dev and test (0.937), again
-through BPSN (0.915); equal weights for the three best runs give no gain.
+\todo{owner.} DeBERTa-v3 LoRA $r=8$ (Table~\ref{tab:main}) is no better than DistilBERT on
+1\% (0.884 vs.\ 0.886) but better on 10\% and all labels (0.925, 0.935), mostly via BPSN. On
+10\%, LoRA on every layer gives 0.930; identity weights raise BPSN (0.905 to 0.928) but lower
+BNSP. Our recipe gives 0.932 on 10\% and 0.942 on all labels (BPSN 0.936); at learning rate
+$5\cdot10^{-4}$ it diverged. An ensemble adds only 0.0004 to it.
 
 \section{Discussion}
 \todo{each owner adds the ``why'' for their sub-question.} Four points connect the
@@ -403,12 +405,11 @@ soft-label runs), DeBERTa one seed; our templates are short and simple, and the 
 hand-made and also matches other senses (``white house''); we only try a 1.5B language
 model; Civil Comments has been public since 2019, so it may be in Qwen's pretraining data;
 eval5k results are not full-test results; we do not try transfer from the 2018 Wikipedia
-toxic-comment data; and our ensemble only reuses runs we had already trained.
+toxic-comment data.
 
 \section{Conclusion and a Guide for Beginners}\label{sec:conclusion}
-Our best single model, DeBERTa-v3 with LoRA $r=8$ trained on all labels, reaches 0.935 on
-the private test set, and a dev-chosen ensemble of three runs 0.937, 0.010 below the best
-Kaggle ensemble. For a beginner we suggest:
+Our best model, DeBERTa-v3 with our recipe on all labels, reaches 0.942 on the private test
+set, 0.005 below the best Kaggle ensemble. For a beginner we suggest:
 \begin{enumerate}
 \item Do not report accuracy. Report the AUC and the per-identity BPSN and BNSP, and look at
 the worst groups.
