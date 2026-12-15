@@ -21,6 +21,12 @@ Bias mitigation (--mitigate, SQ1): 'mask' replaces identity words with "person" 
 train, dev, test and the templates; 'reweight' trains with common.bpsn_weights;
 'idweight' uses the identity label columns (Kaggle-kernel weights, see id_weights).
 Every run also scores the counterfactual templates (common.cf_rows, split 'cf').
+Teacher-student (knowledge distillation, SQ3):
+  --save_train_scores  after training, also score every train comment (the teacher's
+                       soft labels) -> results/teacher/<run>_train.parquet (id, logit)
+  --teacher FILE       train on the teacher's probability sigmoid(logit) instead of the label
+  --keep_true F        ... but keep the true label for the nested subset frac F (the rows a
+                       teacher trained on F saw): semi-supervised self-training with F labels
 -> results/03_distilbert.jsonl, dev/test/cf scores in results/scores/
 
 Run:  python -I code/03_distilbert.py --mode lora --r 8 --fracs 0.01 0.1
@@ -142,6 +148,12 @@ def main():
     ap.add_argument("--mitigate", choices=["none", "mask", "reweight", "idweight"], default="none")
     ap.add_argument("--max_ram", type=float, default=90.0,
                     help="stop the run when system RAM use stays above this percent (0 = off)")
+    ap.add_argument("--save_train_scores", action="store_true",
+                    help="score the whole train set after training (teacher for distillation)")
+    ap.add_argument("--teacher", default=None, help="parquet of teacher logits (id, logit)")
+    ap.add_argument("--teacher_tag", default="kd", help="short name of the teacher for the run name")
+    ap.add_argument("--keep_true", type=float, default=0.0,
+                    help="with --teacher: keep the true label on the nested subset of this fraction")
     ap.add_argument("--limit_eval", type=int, default=None, help="smoke test: score fewer rows")
     args = ap.parse_args()
     ram_guard(args.max_ram)
@@ -154,6 +166,7 @@ def main():
     train = load("train", ["comment_text"]
                  + (AUX_COLS if args.aux else []) + (EVAL_IDENTITIES if args.mitigate == "idweight" else []))
     dev, test = load("dev", cols), load("test", cols)
+    train_len_ref = range(len(train))  # len() of the full train set, after train is deleted
     if args.limit_eval:
         dev, test = dev.iloc[:args.limit_eval], test.iloc[:args.limit_eval]
     cf = cf_rows()
@@ -201,6 +214,9 @@ def main():
     dev, test, cf = (d.drop(columns="comment_text") for d in (dev, test, cf))  # tokens are enough now
     for k, frac in enumerate(args.fracs):
         tr = subset(train, frac)
+        if args.save_train_scores:
+            ids_all = encode(train["comment_text"])
+            all_ids = train["id"].to_numpy()
         if k == len(args.fracs) - 1:
             del train  # last subset: the full table is not needed any more
         weights = (bpsn_weights(tr["comment_text"], tr["y"]) if args.mitigate == "reweight"
@@ -213,6 +229,15 @@ def main():
         tr = tr.drop(columns="comment_text")
         lengths = np.array([len(x) for x in ids_tr])
         target = (tr["toxicity"] if args.soft else tr["y"]).to_numpy(np.float32)
+        if args.teacher:  # teacher probability; true label only on the nested subset keep_true
+            t = pd.read_parquet(args.teacher).set_index("id")["logit"]
+            p_t = 1 / (1 + np.exp(-t.reindex(tr["id"]).to_numpy(np.float64)))
+            assert not np.isnan(p_t).any(), "teacher has no score for some train rows"
+            keep = (tr["subset_rank"] < args.keep_true * len(train_len_ref)).to_numpy() if args.keep_true else \
+                np.zeros(len(tr), bool)
+            target = np.where(keep, tr["y"].to_numpy(np.float32), p_t).astype(np.float32)
+            print(f"teacher targets: {len(tr)} rows, true label kept on {keep.sum()}, "
+                  f"mean target {target.mean():.4f} (true toxic share {tr['y'].mean():.4f})", flush=True)
 
         torch.manual_seed(args.seed)
         model, n_base = build(args)
@@ -261,6 +286,8 @@ def main():
         tr_eval = tr.iloc[:k]
         s_tr = predict(model, ids_tr[:k])
         name = (args.mode + (f"_r{args.r}" if args.mode == "lora" else "")
+                + (f"_{args.teacher_tag}" + (f"_keep{args.keep_true:g}" if args.keep_true else "")
+                   if args.teacher else "")
                 + ("_all" if args.mode == "lora" and args.targets == "all" else "")
                 + ("_soft" if args.soft else "") + ("_aux" if args.aux else "")
                 + (f"_lr{args.lr:g}" if args.lr else ""))
@@ -270,6 +297,7 @@ def main():
                "aux": args.aux, "aux_w": args.aux_w if args.aux else None,
                "targets": args.targets if args.mode == "lora" else None,
                "seed": args.seed, "mitigate": args.mitigate,
+               "teacher": args.teacher and Path(args.teacher).name, "keep_true": args.keep_true,
                "frac": frac, "n_train": len(tr), "epochs": args.epochs, "lr": lr, "bs": args.bs, "accum": args.accum,
                "max_len": args.max_len, "truncated_share": round(float(np.mean(lengths >= args.max_len)), 4),
                "n_base_params": n_base, "n_trainable": n_trainable, "n_lora_params": n_lora,
@@ -284,6 +312,14 @@ def main():
                    scores={"id": pd.concat([dev["id"], test["id"], cf["id"]]).to_numpy(),
                            "split": ["dev"] * len(dev) + ["test"] * len(test) + ["cf"] * len(cf),
                            "score": np.concatenate([s_dev, s_te, s_cf])})
+        if args.save_train_scores:  # the teacher's logits on every train comment
+            t3 = time.time()
+            s_all = predict(model, ids_all)
+            out = Path(__file__).resolve().parents[1] / "results" / "teacher"
+            out.mkdir(parents=True, exist_ok=True)
+            pd.DataFrame({"id": all_ids, "logit": s_all}).to_parquet(out / f"{rec['run']}_train.parquet")
+            print(f"saved teacher scores for {len(s_all)} train rows in {time.time() - t3:.0f}s", flush=True)
+            del ids_all
         del model, opt
         torch.cuda.empty_cache()
 

@@ -46,6 +46,17 @@ Key findings:
   Before that it added +0.002 (0.935 → 0.937): blending helps while the single models are weak in different
   places, here mostly BPSN.
 
+- **Teacher-student (12-15):** a DeBERTa teacher trained on 10% of the labels (test 0.932) scores every train
+  comment; a DistilBERT LoRA r = 8 student trained on 100% of the comments (true label on the teacher's 10%,
+  the teacher's probability on the other 90%) gets **0.930**, equal to the same student on 100% true labels
+  (0.931) with 10× fewer labels, 2.8× fewer parameters than the teacher and 4× faster scoring. It also copies the
+  teacher's bias profile (BPSN 0.926 vs 0.897, BNSP 0.949 vs 0.968). 1 seed; teacher logits in
+  `results/teacher/` (code: `03_distilbert.py --save_train_scores`, `--teacher ... --keep_true 0.1`).
+- **Newer LLM (12-15):** Qwen3.5-2B (Feb 2026; the newest Qwen, Qwen4-35B-A3B, does not fit 8 GB) on eval5k:
+  zero-shot 0.747 (Qwen2.5-1.5B 0.709), 8-shot 0.759 ± 0.012 over 3 draws (Qwen2.5 0.745). AUC improves
+  (0.806 vs 0.775 at 8 shots), but BPSN does not (0.68 vs 0.73): it says Yes to 89% zero-shot and 28–38% with
+  8 shots (true 12.5%). Still below naive Bayes on 1% (0.778). 2–3× slower (no fast kernels on Windows).
+
 ## Folder layout
 
 ```

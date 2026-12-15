@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import torch
 import transformers
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer
 
 from common import IDENTITIES, cf_rows, eval_rows, evaluate, load, log_result
 
@@ -63,8 +63,11 @@ def main():
         df = df.sample(args.n, random_state=0).reset_index(drop=True)
     tok = AutoTokenizer.from_pretrained(args.model)
     tok.padding_side = "left"
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
-                                                 use_kernels=False).cuda().eval()  # no Hub kernel code
+    try:
+        model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, use_kernels=False)
+    except ValueError:  # Qwen3.5 is stored as an image-text-to-text model; we only feed it text
+        model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=torch.bfloat16, use_kernels=False)
+    model = model.cuda().eval()  # use_kernels=False: no Hub kernel code
     yes, no = tok.encode("Yes", add_special_tokens=False), tok.encode("No", add_special_tokens=False)
     assert len(yes) == 1 and len(no) == 1, (yes, no)
 
@@ -81,7 +84,10 @@ def main():
     def prompt(c):
         msgs = [{"role": "system", "content": system}, *shots,
                 {"role": "user", "content": question.format(c=str(c)[:2000])}]
-        return tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+        # enable_thinking=False: Qwen3.x would otherwise start with a <think> block;
+        # templates without that switch (Qwen2.5) ignore it
+        return tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False,
+                                       enable_thinking=False)
 
     texts = [prompt(c) for c in df["comment_text"].fillna("")]
     order = np.argsort([len(t) for t in texts])[::-1]  # longest first: memory problems show early
@@ -94,8 +100,7 @@ def main():
             b = order[i:i + args.bs]
             enc = tok([texts[j] for j in b], return_tensors="pt", padding=True,
                       add_special_tokens=False).to("cuda")
-            h = model.model(**enc).last_hidden_state[:, -1]
-            logits = model.lm_head(h).float()
+            logits = model(**enc, logits_to_keep=1).logits[:, -1].float()
             p = torch.softmax(logits, -1)
             score[b] = (logits[:, yes[0]] - logits[:, no[0]]).cpu().numpy()
             mass[b] = (p[:, yes[0]] + p[:, no[0]]).cpu().numpy()
