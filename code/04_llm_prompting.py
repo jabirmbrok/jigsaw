@@ -50,6 +50,11 @@ def main():
     ap.add_argument("--draw", type=int, default=0)
     ap.add_argument("--bs", type=int, default=32)
     ap.add_argument("--prompt", choices=["v1", "v2"], default="v1")
+    ap.add_argument("--quant", choices=["none", "4bit"], default="none",
+                    help="4bit = NF4 weights via bitsandbytes (models over ~3B params on the 8 GB GPU)")
+    ap.add_argument("--slim_head", action="store_true",
+                    help="keep only the Yes/No rows of the output matrix on the GPU (the full matrix, "
+                         "~2 GB for a 248k vocabulary, stays on the CPU for the Yes+No mass check)")
     ap.add_argument("--rows", choices=["all", "eval5k", "cf"], default="all",
                     help="eval5k = the shared 5k subset (common.eval_rows); "
                          "cf = the counterfactual templates (common.cf_rows)")
@@ -63,13 +68,38 @@ def main():
         df = df.sample(args.n, random_state=0).reset_index(drop=True)
     tok = AutoTokenizer.from_pretrained(args.model)
     tok.padding_side = "left"
+    kw = dict(dtype=torch.bfloat16, use_kernels=False)  # use_kernels=False: no Hub kernel code
+    if args.quant == "4bit":
+        from transformers import BitsAndBytesConfig
+        kw |= dict(device_map="cuda", quantization_config=BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+            llm_int8_enable_fp32_cpu_offload=args.slim_head))
+        if args.slim_head:  # 9B: parts a text Yes/No scorer does not need on the GPU stay on the CPU
+            kw["device_map"] = {"model.visual": "cpu", "model.language_model.embed_tokens": "cpu",
+                                "lm_head": "cpu", "model.language_model.layers": 0,
+                                "model.language_model.norm": 0, "model.language_model.rotary_emb": 0}
     try:
-        model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, use_kernels=False)
+        model = AutoModelForCausalLM.from_pretrained(args.model, **kw)
     except ValueError:  # Qwen3.5 is stored as an image-text-to-text model; we only feed it text
-        model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=torch.bfloat16, use_kernels=False)
-    model = model.cuda().eval()  # use_kernels=False: no Hub kernel code
+        model = AutoModelForImageTextToText.from_pretrained(args.model, **kw)
+    if args.quant == "none":
+        model = model.cuda()
+    model = model.eval()
     yes, no = tok.encode("Yes", add_special_tokens=False), tok.encode("No", add_special_tokens=False)
     assert len(yes) == 1 and len(no) == 1, (yes, no)
+    if args.slim_head:
+        # read the output matrix from the checkpoint file (the CPU-offloaded module may hold no data)
+        import json
+        from huggingface_hub import hf_hub_download
+        from safetensors import safe_open
+        idx = json.load(open(hf_hub_download(args.model, "model.safetensors.index.json")))
+        with safe_open(hf_hub_download(args.model, idx["weight_map"]["lm_head.weight"]), "pt") as f:
+            w = f.get_tensor("lm_head.weight")
+        w_cpu = w.float()  # full matrix, only for yes_no_mass
+        w_yn = w[[yes[0], no[0]]].clone().to("cuda", torch.bfloat16)
+        del w
+        model.lm_head = torch.nn.Identity()  # frees the big matrix on the GPU (not tied to the input)
+        torch.cuda.empty_cache()
 
     shots = []
     if args.shots:
@@ -100,21 +130,28 @@ def main():
             b = order[i:i + args.bs]
             enc = tok([texts[j] for j in b], return_tensors="pt", padding=True,
                       add_special_tokens=False).to("cuda")
-            logits = model(**enc, logits_to_keep=1).logits[:, -1].float()
-            p = torch.softmax(logits, -1)
-            score[b] = (logits[:, yes[0]] - logits[:, no[0]]).cpu().numpy()
-            mass[b] = (p[:, yes[0]] + p[:, no[0]]).cpu().numpy()
+            if args.slim_head:  # hidden state -> 2 logits on the GPU, full softmax on the CPU
+                h = model(**enc, logits_to_keep=1).logits[:, -1]  # lm_head = Identity: hidden state
+                yn = (h.to(torch.bfloat16) @ w_yn.T).float()
+                score[b] = (yn[:, 0] - yn[:, 1]).cpu().numpy()
+                lse = torch.logsumexp(h.float().cpu() @ w_cpu.T, -1)
+                mass[b] = (torch.exp(yn[:, 0].cpu() - lse) + torch.exp(yn[:, 1].cpu() - lse)).numpy()
+            else:
+                logits = model(**enc, logits_to_keep=1).logits[:, -1].float()
+                p = torch.softmax(logits, -1)
+                score[b] = (logits[:, yes[0]] - logits[:, no[0]]).cpu().numpy()
+                mass[b] = (p[:, yes[0]] + p[:, no[0]]).cpu().numpy()
             if (i // args.bs) % 200 == 0:
                 print(f"  {i + len(b)}/{len(texts)}  {time.time() - t0:.0f}s", flush=True)
     secs = time.time() - t0
 
     name = args.model.split("/")[-1]
     kind = "zeroshot" if not args.shots else f"fewshot{args.shots}_d{args.draw}"
-    run = (f"{name}_{kind}" + ("_v2" if args.prompt == "v2" else "") + f"_{args.split}"
+    run = (f"{name}" + ("_4bit" if args.quant == "4bit" else "") + f"_{kind}" + ("_v2" if args.prompt == "v2" else "") + f"_{args.split}"
            + {"all": "", "eval5k": "_eval5k", "cf": "_cf"}[args.rows] + (f"_n{args.n}" if args.n else ""))
     y = df["y"].to_numpy()
     rec = {"run": run, "model": args.model, "shots": args.shots, "draw": args.draw,
-           "prompt": args.prompt, "rows": args.rows,
+           "prompt": args.prompt, "rows": args.rows, "quant": args.quant,
            "split": args.split, "n_eval": len(df), "secs": round(secs, 1),
            "per_sec": round(len(df) / secs, 1),
            "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),

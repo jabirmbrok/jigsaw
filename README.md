@@ -52,10 +52,14 @@ Key findings:
   (0.931) with 10× fewer labels, 2.8× fewer parameters than the teacher and 4× faster scoring. It also copies the
   teacher's bias profile (BPSN 0.926 vs 0.897, BNSP 0.949 vs 0.968). 1 seed; teacher logits in
   `results/teacher/` (code: `03_distilbert.py --save_train_scores`, `--teacher ... --keep_true 0.1`).
-- **Newer LLM (12-15):** Qwen3.5-2B (Feb 2026; the newest Qwen, Qwen4-35B-A3B, does not fit 8 GB) on eval5k:
-  zero-shot 0.747 (Qwen2.5-1.5B 0.709), 8-shot 0.759 ± 0.012 over 3 draws (Qwen2.5 0.745). AUC improves
-  (0.806 vs 0.775 at 8 shots), but BPSN does not (0.68 vs 0.73): it says Yes to 89% zero-shot and 28–38% with
-  8 shots (true 12.5%). Still below naive Bayes on 1% (0.778). 2–3× slower (no fast kernels on Windows).
+- **Newer LLMs (12-15 to 12-17):** on eval5k, Qwen3.5-2B bf16 scores 0.747 zero-shot and 0.759 ± 0.012
+  with 8 shots (3 draws); 4-bit 2B scores 0.754 zero-shot. Qwen3.5-4B 4-bit reaches 0.796 zero-shot and
+  0.793 ± 0.006 with 8 shots (AUC 0.831 / 0.835; BPSN 0.756 / ~0.75). Qwen3.5-9B 4-bit scores 0.782
+  zero-shot and 0.788 ± 0.009 with 8 shots (3 draws); AUC 0.816 / ~0.830, BPSN 0.757 / ~0.753. Thus 4B
+  is best among the prompted models, above NB trained on 1% labels (0.778), but below supervised LoRA on 1%
+  (0.870). Bigger is not always better here: 9B says Yes to 42% of comments zero-shot and 45–48% with shots
+  (true 12.5%), and does not beat 4B. 9B runs at 5.2 comments/s zero-shot and 1.6/s with shots on the 8 GB
+  GPU; 4-bit NF4 and CPU offload were needed.
 
 ## Folder layout
 
