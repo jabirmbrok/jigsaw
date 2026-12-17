@@ -52,14 +52,22 @@ Key findings:
   (0.931) with 10× fewer labels, 2.8× fewer parameters than the teacher and 4× faster scoring. It also copies the
   teacher's bias profile (BPSN 0.926 vs 0.897, BNSP 0.949 vs 0.968). 1 seed; teacher logits in
   `results/teacher/` (code: `03_distilbert.py --save_train_scores`, `--teacher ... --keep_true 0.1`).
-- **Newer LLMs (12-15 to 12-17):** on eval5k, Qwen3.5-2B bf16 scores 0.747 zero-shot and 0.759 ± 0.012
-  with 8 shots (3 draws); 4-bit 2B scores 0.754 zero-shot. Qwen3.5-4B 4-bit reaches 0.796 zero-shot and
-  0.793 ± 0.006 with 8 shots (AUC 0.831 / 0.835; BPSN 0.756 / ~0.75). Qwen3.5-9B 4-bit scores 0.782
-  zero-shot and 0.788 ± 0.009 with 8 shots (3 draws); AUC 0.816 / ~0.830, BPSN 0.757 / ~0.753. Thus 4B
-  is best among the prompted models, above NB trained on 1% labels (0.778), but below supervised LoRA on 1%
-  (0.870). Bigger is not always better here: 9B says Yes to 42% of comments zero-shot and 45–48% with shots
-  (true 12.5%), and does not beat 4B. 9B runs at 5.2 comments/s zero-shot and 1.6/s with shots on the 8 GB
-  GPU; 4-bit NF4 and CPU offload were needed.
+- **Newer LLM experiments (eval5k, 5,000 comments; Qwen3.5 NF4 4-bit):**
+
+  | Model | Shots | Final | AUC | BPSN | Says Yes |
+  |---|---:|---:|---:|---:|---:|
+  | Qwen3.5-2B bf16 | 0 | 0.747 | 0.790 | 0.696 | 89% |
+  | Qwen3.5-2B 4-bit | 0 | 0.754 | 0.798 | 0.693 | 78% |
+  | Qwen3.5-4B 4-bit | 0 | **0.796** | 0.831 | 0.756 | 26% |
+  | Qwen3.5-4B 4-bit | 8, mean of 3 draws | 0.793 ± 0.006 | 0.835 | 0.750 | 27–36% |
+  | Qwen3.5-9B 4-bit | 0 | 0.782 | 0.816 | 0.757 | 42% |
+  | Qwen3.5-9B 4-bit | 8, mean of 3 draws | 0.788 ± 0.009 | 0.830 | 0.753 | 45–48% |
+
+  The true toxic share is 12.5%. Qwen3.5-4B is the best prompted model: it beats NB trained on 1% labels
+  (0.778), but remains below supervised LoRA on 1% (0.870). Eight examples do not improve its final score.
+  Increasing to 9B does not improve over 4B; it overpredicts toxicity and runs at 5.2 comments/s zero-shot
+  and 1.6/s with 8 shots on this 8 GB GPU. CPU offload was needed for the 9B run. The 2B 4-bit result is
+  close to its bf16 result, suggesting quantization did not materially reduce its score.
 
 ## Folder layout
 
