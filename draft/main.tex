@@ -363,25 +363,18 @@ are toxic), and to 76\% of the full test set (8\%; recall 0.96, false-positive r
 Its ranking is weak too (AUC 0.733), so a better threshold would not fix it, and it is slow
 (31~min for the test set vs.\ 90~s for DistilBERT). With all 1.8M labels, LoRA $r=8$ reaches
 0.931 (29~min of training), 0.015 above 10\%, with a train$-$test gap of only 0.003.
-Table~\ref{tab:qwen-qlora} reports Qwen3.5-4B with NF4 QLoRA ($r=16$ on query and value
-projections, one epoch) using 1\% of the training labels. Its mean final score is 0.878,
-compared with 0.867 for DistilBERT LoRA on the same eval5k subset.
-
-\begin{table}[t]
-\caption{Qwen3.5-4B NF4 QLoRA on eval5k (1\% labels, one epoch).}
-\label{tab:qwen-qlora}
-\centering\footnotesize\setlength{\tabcolsep}{3pt}
+Qwen3.5-4B NF4 QLoRA ($r=16$ on query/value, one epoch, 1\% labels) has mean eval5k
+final score 0.878, versus 0.867 for DistilBERT LoRA on the same subset.\par
+\noindent\textbf{Qwen3.5-4B QLoRA on eval5k (three seeds):}\par
+\centering\scriptsize\setlength{\tabcolsep}{2pt}
 \begin{tabular}{crrrr}
-\hline
 Seed & Final & AUC & BPSN & BNSP \\
-\hline
 0 & 0.8758 & 0.9161 & 0.8553 & 0.9072 \\
 1 & 0.8854 & 0.9235 & 0.8673 & 0.9101 \\
 2 & 0.8735 & 0.9184 & 0.8360 & 0.9102 \\
-Mean $\pm$ SD & 0.8782 $\pm$ 0.0063 & 0.9194 $\pm$ 0.0038 & 0.8529 $\pm$ 0.0158 & 0.9092 $\pm$ 0.0017 \\
-\hline
-\end{tabular}
-\end{table}
+Mean $\pm$ SD & 0.8782$\pm$0.0063 & 0.9194$\pm$0.0038 & 0.8529$\pm$0.0158 & 0.9092$\pm$0.0017
+\end{tabular}\par
+\noindent
 
 \emph{Soft labels.} Training on the annotator fraction instead of the 0/1 label (seeds 0
 and 1) raises the AUC a little (1\%: 0.934 to 0.938; 10\%: 0.958 to 0.960) but lowers BPSN
