@@ -68,12 +68,16 @@ fail on identity groups?
 \item \textbf{SQ3 (labels):} how many labelled comments are needed, and can a language
 model work with no or few labels? 
 \end{itemize}
-Our contributions are: (i)~one shared setup (splits, cross-validation, metric) for every
-model; (ii)~a bias analysis on real comments and counterfactual templates, with two simple
-mitigations; (iii)~a complexity sweep from a frozen encoder to full fine-tuning and a larger
-backbone; (iv)~a
-label-efficiency curve from 0 to 1.8M labels; and (v)~a guide for beginners
-(Section~\ref{sec:conclusion}).
+Our contributions are:
+\begin{itemize}
+\item[(i)] One shared setup (splits, cross-validation, metric) and a bias analysis on real
+comments and counterfactual templates, including two simple mitigations.
+\smallskip
+\item[(ii)] A complexity study from a frozen encoder to full fine-tuning and a larger
+backbone, alongside a label-efficiency curve from zero to 1.8M labels.
+\smallskip
+\item[(iii)] A practical guide for beginners based on these results (Section~\ref{sec:conclusion}).
+\end{itemize}
 
 \section{Related Work}
 Dixon et al.~\cite{dixon2018measuring} showed that identity terms cause false positives,
