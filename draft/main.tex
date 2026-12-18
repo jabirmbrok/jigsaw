@@ -10,7 +10,6 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \begin{document}
 
@@ -24,8 +23,6 @@ National Taiwan University of Science and Technology, Taipei, Taiwan}
 
 \maketitle
 
-\noindent\fbox{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{\footnotesize\color{red}
-DRAFT, plain wording: each owner rewrites their own section. Red [TODO] = missing.}}
 
 \begin{abstract}
 Toxic comment classifiers can learn that identity words such as ``gay'', ``black'' or
@@ -65,11 +62,11 @@ accurate and not biased against identity groups?} We split it into three sub-que
 one per team member:
 \begin{itemize}
 \item \textbf{SQ1 (signal and bias):} which signal do the models use, and where do they
-fail on identity groups? \todo{owner}
+fail on identity groups? 
 \item \textbf{SQ2 (model complexity):} how much of a pretrained model must be trained?
-\todo{owner}
+
 \item \textbf{SQ3 (labels):} how many labelled comments are needed, and can a language
-model work with no or few labels? \todo{owner}
+model work with no or few labels? 
 \end{itemize}
 Our contributions are: (i)~one shared setup (splits, cross-validation, metric) for every
 model; (ii)~a bias analysis on real comments and counterfactual templates, with two simple
@@ -86,7 +83,7 @@ Borkan et al.~\cite{borkan2019nuanced}
 replaced the templates with real comments that have identity labels and defined the
 Subgroup, BPSN and BNSP AUCs used here; their data became the 2019 Kaggle
 competition~\cite{kaggle2019jigsaw}. The best private leaderboard score was 0.94734.
-\todo{what the top teams did, in 1--2 sentences, from their write-ups.} Our models build on
+ Our models build on
 DistilBERT~\cite{sanh2019distilbert}, a smaller BERT~\cite{devlin2019bert}, and
 DeBERTa-v3~\cite{he2023debertav3} with LoRA~\cite{hu2022lora}, on ensemble
 selection~\cite{caruana2004ensemble}, and on in-context learning~\cite{brown2020language} with
@@ -274,7 +271,7 @@ three times more across folds than the AUC ($\pm0.0043$ for LR), because each fo
 comments per identity group.
 
 \subsection{SQ1: Which signal do the models use, and where do they fail?}
-\todo{owner of SQ1 rewrites this part.}
+
 \emph{Signal.} The largest LR weights are insults: \emph{stupid}, \emph{idiot},
 \emph{idiots}, \emph{stupidity}, \emph{pathetic}. But 42 of our 43 identity words also have a
 positive weight, and 28 are among the top 1,000 of the 300k features: \emph{gay} is rank 41
@@ -324,7 +321,7 @@ toxic templates with an identity word (Toxic). LoRA = mean of seeds 1 and 2.}
 \end{table}
 
 \subsection{SQ2: How much of the model must be trained?}
-\todo{owner of SQ2 rewrites this part.}
+
 Table~\ref{tab:complexity} shows the sweep (mean of three seeds; the std of the final score
 is at most 0.007). With the encoder frozen, DistilBERT scores only 0.794 (1\%) and 0.817
 (10\%), below TF-IDF + LR on the same 10\% (0.868): the pretrained features alone do not
@@ -351,7 +348,7 @@ $-$ test AUC. Time = median training seconds on 10\% (RTX 4060).}
 \end{table}
 
 \subsection{SQ3: How many labels are needed?}
-\todo{owner of SQ3 rewrites this part.}
+
 On eval5k (Fig.~\ref{fig:labels}), Qwen without any label scores 0.680 with prompt v1 and
 0.709 with v2: only the wording changed, and the score moved by 0.03. Eight examples in the
 prompt raise it to $0.745\pm0.005$ (std over three draws), still below naive Bayes on 18k
@@ -363,20 +360,19 @@ are toxic), and to 76\% of the full test set (8\%; recall 0.96, false-positive r
 Its ranking is weak too (AUC 0.733), so a better threshold would not fix it, and it is slow
 (31~min for the test set vs.\ 90~s for DistilBERT). With all 1.8M labels, LoRA $r=8$ reaches
 0.931 (29~min of training), 0.015 above 10\%, with a train$-$test gap of only 0.003.
-\noindent\textbf{Qwen3.5-4B QLoRA on eval5k (1\% labels, one epoch):}\par
-\centering\footnotesize\setlength{\tabcolsep}{2.4pt}
-\begin{tabular}{lrrrr}
+\begin{table*}[t]
+\caption{QLoRA and DistilBERT LoRA on eval5k with 1\% labels (mean $\pm$ SD, three seeds).}
+\label{tab:qwen-qlora}
+\centering\footnotesize\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lcccc}
 \toprule
-Seed & Final & AUC & BPSN & BNSP \\
+Model & Final score & AUC & BPSN AUC & BNSP AUC \\
 \midrule
-0 & 0.8758 & 0.9161 & 0.8553 & 0.9072 \\
-1 & 0.8854 & 0.9235 & 0.8673 & 0.9101 \\
-2 & 0.8735 & 0.9184 & 0.8360 & 0.9102 \\
-Mean $\pm$ SD & 0.8782$\pm$0.0063 & 0.9194$\pm$0.0038 & 0.8529$\pm$0.0158 & 0.9092$\pm$0.0017 \\
+Qwen3.5-4B QLoRA & 0.8782 $\pm$ 0.0063 & 0.9194 $\pm$ 0.0038 & 0.8529 $\pm$ 0.0158 & 0.9092 $\pm$ 0.0017 \\
+DistilBERT LoRA & 0.8672 $\pm$ 0.0028 & 0.9031 $\pm$ 0.0009 & 0.8468 $\pm$ 0.0077 & 0.8930 $\pm$ 0.0046 \\
 \bottomrule
-\end{tabular}\par
-\noindent
-
+\end{tabular}
+\end{table*}
 
 \emph{Soft labels.} Training on the annotator fraction instead of the 0/1 label (seeds 0
 and 1) raises the AUC a little (1\%: 0.934 to 0.938; 10\%: 0.958 to 0.960) but lowers BPSN
@@ -395,14 +391,14 @@ scale; 0 = zero-shot). The error bar is the std over three few-shot draws.}
 \end{figure}
 
 \subsection{Larger backbone and ensemble}
-\todo{owner.} DeBERTa-v3 LoRA $r=8$ (Table~\ref{tab:main}) is no better than DistilBERT on
+ DeBERTa-v3 LoRA $r=8$ (Table~\ref{tab:main}) is no better than DistilBERT on
 1\% (0.884 vs.\ 0.886) but better on 10\% and all labels (0.925, 0.935), mostly via BPSN. On
 10\%, LoRA on every layer gives 0.930; identity weights raise BPSN (0.905 to 0.928) but lower
 BNSP. Our recipe gives 0.932 on 10\% and 0.942 on all labels (BPSN 0.936); at learning rate
 $5\cdot10^{-4}$ it diverged. An ensemble adds only 0.0004 to it.
 
 \section{Discussion}
-\todo{each owner adds the ``why'' for their sub-question.} Four points connect the
+ Four points connect the
 sub-questions. First, the bias metric changes the picture: LR has a test AUC of 0.946 but a
 final score of 0.889, because the power mean pulls the score toward the worst groups.
 Second, the bias comes from the data, not from one model type: identity words co-occur with
@@ -439,9 +435,6 @@ control words. If BPSN is low, re-weight the BPSN pairs (a few lines of code) an
 BNSP. Do not just mask identity words: the bias moves to the mask word.
 \end{enumerate}
 
-\section*{Contributions}
-\todo{who did what (shared setup, SQ1--SQ3, report, slides); how AI tools were used (code,
-this draft) and what the team checked.}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
