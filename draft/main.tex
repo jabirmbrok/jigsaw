@@ -363,6 +363,9 @@ are toxic), and to 76\% of the full test set (8\%; recall 0.96, false-positive r
 Its ranking is weak too (AUC 0.733), so a better threshold would not fix it, and it is slow
 (31~min for the test set vs.\ 90~s for DistilBERT). With all 1.8M labels, LoRA $r=8$ reaches
 0.931 (29~min of training), 0.015 above 10\%, with a train$-$test gap of only 0.003.
+Qwen3.5-4B with NF4 QLoRA ($r=16$ on query and value projections, one epoch) reaches
+$0.878\pm0.006$ with 1\% of labels over three seeds on eval5k (AUC $0.919\pm0.004$,
+BPSN $0.853\pm0.016$), compared with $0.867$ for DistilBERT LoRA on the same subset.
 
 \emph{Soft labels.} Training on the annotator fraction instead of the 0/1 label (seeds 0
 and 1) raises the AUC a little (1\%: 0.934 to 0.938; 10\%: 0.958 to 0.960) but lowers BPSN
