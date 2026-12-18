@@ -35,7 +35,7 @@ def main():
  dev_y=dev.y.to_numpy(); test_y=test.y.to_numpy()
  opt=torch.optim.AdamW([p for p in m.parameters() if p.requires_grad],lr=a.lr)
  N=len(tr); steps=(N+a.bs*a.accum-1)//(a.bs*a.accum)
- best=-1; out=Path('results/qwen35_4b_qlora1'); out.mkdir(parents=True,exist_ok=True)
+ best=-1; out=Path(f'results/qwen35_4b_qlora_f{a.frac:g}_s{a.seed}'); out.mkdir(parents=True,exist_ok=True)
  def predict(data):
   m.eval(); ss=[]
   with torch.inference_mode():
@@ -60,7 +60,7 @@ def main():
    best=met['dev_final']; m.save_pretrained(out/'adapter'); tok.save_pretrained(out/'adapter')
    np.save(out/'dev_scores.npy',sd)
  # evaluate selected final adapter on private test once
- st=predict(ev); rec={'run':'qwen35_4b_qlora_r16_qv_f0.01_s0','model':MODEL,'frac':a.frac,'n_train':N,'epochs':a.epochs,'lr':a.lr,'max_len':a.max_len,'quant':'nf4','lora_r':16,'targets':'qv','train_secs':round(time.time()-t0,1)}
+ st=predict(ev); rec={'run':f'qwen35_4b_qlora_r16_qv_f{a.frac:g}_s{a.seed}','model':MODEL,'frac':a.frac,'n_train':N,'eval_split':'shared_eval5k','epochs':a.epochs,'lr':a.lr,'max_len':a.max_len,'quant':'nf4','lora_r':16,'targets':'qv','train_secs':round(time.time()-t0,1)}
  rec.update(evaluate(test,st,'test_')); log_result('04_llm',rec,scores={'id':test.id.to_numpy(),'split':'test','score':st})
  print({k:v for k,v in rec.items() if k.startswith('test_') or k in ('run','train_secs')},flush=True)
 if __name__=='__main__': main()

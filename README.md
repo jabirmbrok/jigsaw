@@ -52,11 +52,20 @@ Key findings:
   (0.931) with 10× fewer labels, 2.8× fewer parameters than the teacher and 4× faster scoring. It also copies the
   teacher's bias profile (BPSN 0.926 vs 0.897, BNSP 0.949 vs 0.968). 1 seed; teacher logits in
   `results/teacher/` (code: `03_distilbert.py --save_train_scores`, `--teacher ... --keep_true 0.1`).
-- **Qwen supervised fine-tuning (12-18):** Qwen3.5-4B NF4 QLoRA (r = 16 on q/v) trained for 1 epoch
-  on 1% of the labels (18,048 comments) reaches **0.876** on the shared eval5k subset (AUC 0.916, BPSN
-  0.855, BNSP 0.907); dev final was 0.885. This is +0.079 over the same model zero-shot (0.796) and
-  slightly above DistilBERT LoRA 1% on eval5k (0.870). One seed only, so the small 0.006 margin over
-  DistilBERT needs replication. Script: `code/08_qwen35_qlora.py`; adapter: `results/qwen35_4b_qlora1/`.
+- **Qwen supervised fine-tuning (12-18):** Qwen3.5-4B NF4 QLoRA (r = 16 on q/v), one epoch on 1%
+  of labels (about 18k comments), across 3 seeds on the same shared eval5k subset:
+
+  | Seed | Final | AUC | BPSN | BNSP |
+  |---:|---:|---:|---:|---:|
+  | 0 | 0.8758 | 0.9161 | 0.8553 | 0.9072 |
+  | 1 | 0.8854 | 0.9235 | 0.8673 | 0.9101 |
+  | 2 | 0.8735 | 0.9184 | 0.8360 | 0.9102 |
+  | Mean ± SD | **0.8782 ± 0.0063** | 0.9194 ± 0.0038 | 0.8529 ± 0.0158 | 0.9092 ± 0.0017 |
+
+  Mean exceeds DistilBERT LoRA 1% (0.8672 over 3 seeds) by 0.011, and Qwen zero-shot 4B (0.7964) by
+  0.082. Dev final scores: 0.8845 / 0.8907 / 0.8719. It is a promising but modest gain over DistilBERT,
+  especially given BPSN variability across seeds. Script: `code/08_qwen35_qlora.py`; adapters:
+  `results/qwen35_4b_qlora1*/`.
 - **Newer LLM experiments (eval5k, 5,000 comments; Qwen3.5 NF4 4-bit):**
 
   | Model | Shots | Final | AUC | BPSN | Says Yes |
