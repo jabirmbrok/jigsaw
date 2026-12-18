@@ -311,9 +311,7 @@ scores; right of the dashed line = flagged. LoRA = mean of seeds 0--2 in (a), 1-
 \end{figure*}
 
 \begin{table}[t]
-\caption{SQ1: mitigation on the real test set and the template test. Templates flagged =
-share of harmless templates with an identity word (Id.) or a control word (Ctrl.), and of
-toxic templates with an identity word (Toxic). LoRA = mean of seeds 1 and 2.}
+\caption{Bias mitigation on real comments and counterfactual templates.}
 \label{tab:sq1}
 \centering\footnotesize\setlength{\tabcolsep}{2.4pt}
 \input{tables/tab_sq1.tex}
@@ -360,7 +358,7 @@ Its ranking is weak too (AUC 0.733), so a better threshold would not fix it, and
 (31~min for the test set vs.\ 90~s for DistilBERT). With all 1.8M labels, LoRA $r=8$ reaches
 0.931 (29~min of training), 0.015 above 10\%, with a train$-$test gap of only 0.003.
 \begin{table*}[t]
-\caption{1\% Label Results on eval5k (mean $\pm$ SD).}
+\caption{QLoRA and DistilBERT LoRA on eval5k with 1\% labels (mean $\pm$ SD, three seeds).}
 \label{tab:qwen-qlora}
 \centering\footnotesize\setlength{\tabcolsep}{6pt}
 \begin{tabular}{lcccc}
