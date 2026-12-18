@@ -57,22 +57,15 @@ high overall AUC can hide harmless identity comments ranked above real toxic one
 kaggle2019jigsaw}, which checks the ranking inside and across each identity group
 (Section~\ref{sec:metric}).
 
-Our main question is: \emph{what does a beginner need to build a toxicity classifier that is
-accurate and not biased against identity groups?} We split it into three sub-questions,
-one per team member:
-\begin{itemize}
-\item \textbf{SQ1 (signal and bias):} which signal do the models use, and where do they
-fail on identity groups? 
-\item \textbf{SQ2 (model complexity):} how much of a pretrained model must be trained?
-
-\item \textbf{SQ3 (labels):} how many labelled comments are needed, and can a language
-model work with no or few labels? 
-\end{itemize}
 Our contributions are:\par
 {\footnotesize
-\noindent (i) Shared splits, cross-validation, and metric; bias analysis with two mitigations.\par\vspace{2pt}
-\noindent (ii) Complexity sweep and label-efficiency study from zero to 1.8M labels.\par\vspace{2pt}
-\noindent (iii) A practical guide for beginners based on the results (Section~\ref{sec:conclusion}).\par}
+\noindent (i) A shared evaluation setup and an analysis of identity bias on real comments and
+counterfactual templates, including two mitigation methods.\par\vspace{2pt}
+\noindent (ii) A comparison of model complexity, from frozen encoders to LoRA, full fine-tuning,
+and a larger backbone, plus label-efficiency experiments from zero to 1.8M labels, including
+prompting and QLoRA.\par\vspace{2pt}
+\noindent (iii) A practical guide for beginners based on these empirical results
+(Section~\ref{sec:conclusion}).\par}
 
 \section{Related Work}
 Dixon et al.~\cite{dixon2018measuring} showed that identity terms cause false positives,
