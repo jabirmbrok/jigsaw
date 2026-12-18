@@ -38,7 +38,9 @@ identity words does not help. DistilBERT with LoRA ($r=8$) nearly matches it wit
 labels and reaches 0.931 with all; training only 18k parameters inside attention gives most
 of the gain over a frozen encoder. Our DeBERTa-v3 recipe reaches 0.942, 0.005 below the
 best Kaggle score. A 1.5B language model without training scores
-0.694 and calls 76\% of the comments toxic (true share 8\%).
+0.694 and calls 76\% of the comments toxic (true share 8\%). On a separate 5,000-comment
+evaluation subset, Qwen3.5-4B QLoRA trained with 1\% of labels reaches $0.878\pm0.006$ over
+three seeds, modestly above DistilBERT LoRA at the same label fraction (0.867).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -57,15 +59,14 @@ high overall AUC can hide harmless identity comments ranked above real toxic one
 kaggle2019jigsaw}, which checks the ranking inside and across each identity group
 (Section~\ref{sec:metric}).
 
-Our contributions are:\par
+Our empirical contributions are:\par
 {\footnotesize
-\noindent (i) A shared evaluation setup and an analysis of identity bias on real comments and
+\noindent (i) A shared evaluation setup and an identity-bias analysis on real comments and
 counterfactual templates, including two mitigation methods.\par\vspace{2pt}
-\noindent (ii) A comparison of model complexity, from frozen encoders to LoRA, full fine-tuning,
-and a larger backbone, plus label-efficiency experiments from zero to 1.8M labels, including
-prompting and QLoRA.\par\vspace{2pt}
-\noindent (iii) A practical guide for beginners based on these empirical results
-(Section~\ref{sec:conclusion}).\par}
+\noindent (ii) A controlled comparison of model complexity, from frozen encoders to LoRA,
+full fine-tuning, and a larger backbone.\par\vspace{2pt}
+\noindent (iii) A label-efficiency study from zero to 1.8M labels, comparing prompting and
+supervised fine-tuning, including QLoRA.\par}
 
 \section{Related Work}
 Dixon et al.~\cite{dixon2018measuring} showed that identity terms cause false positives,
@@ -81,7 +82,7 @@ DeBERTa-v3~\cite{he2023debertav3} with LoRA~\cite{hu2022lora}, on ensemble
 selection~\cite{caruana2004ensemble}, and on in-context learning~\cite{brown2020language} with
 Qwen2.5-1.5B-Instruct~\cite{qwen2024qwen25}.
 
-\section{Data and Evaluation}
+\section{Data, Evaluation, and Methods}
 \subsection{Data}\label{sec:data}
 The data are Civil Comments from 2015--2017. Each comment has a \emph{toxicity} value, the
 fraction of annotators (median 4 per comment) who said it is toxic; as in the competition, a
@@ -130,7 +131,6 @@ plus Gaussian noise) that adds $+1$ to every comment mentioning an identity keep
 (0.844 to 0.845), but its BPSN falls from 0.845 to 0.554 (BNSP rises to 0.968) and its final
 score from 0.844 to 0.803: the metric catches the bias that plain AUC misses.
 
-\section{Methods}
 Every model gives each comment $\mathbf{x}$ a real-valued score $s(\mathbf{x})$; only the
 ranking of the scores matters for the metric.
 
@@ -242,7 +242,14 @@ the definition is repeated with every comment; in v2 it is given once in the sys
 For few-shot, 8 training comments (4 toxic, 4 with toxicity 0, 20--300 characters) are put
 before the question as earlier chat turns, with 3 random draws; we also try 32 examples.
 
-\section{Results}
+\emph{QLoRA fine-tuning.} We train Qwen3.5-4B in NF4 4-bit with LoRA rank 16 on the
+query and value projections. The model is trained for one epoch on the nested 1\% subset
+(about 18k comments), using binary cross-entropy on the logit difference
+$z_{\text{Yes}}-z_{\text{No}}$ (learning rate $10^{-4}$, max length 256). We run three
+seeds, select the adapter by dev final score, and report its mean and standard deviation on
+the shared eval5k subset.
+
+\section{Results and Discussion}
 \begin{table}[t]
 \caption{Main results on Kaggle private test (97k comments).}
 \label{tab:main}
@@ -359,6 +366,10 @@ DistilBERT LoRA & 0.8672 $\pm$ 0.0028 & 0.9031 $\pm$ 0.0009 & 0.8468 $\pm$ 0.007
 \bottomrule
 \end{tabular}
 \end{table*}
+On the same eval5k rows, QLoRA improves Qwen3.5-4B over zero-shot (0.796) and is modestly
+above DistilBERT LoRA at 1\% labels (0.878 vs. 0.867 mean final score). Its BPSN standard
+deviation is larger (0.016 vs. 0.008), so the aggregate gain is not uniform across identity
+pairs. These are eval5k results and should not be compared directly with full-test scores.
 
 \emph{Soft labels.} Training on the annotator fraction instead of the 0/1 label (seeds 0
 and 1) raises the AUC a little (1\%: 0.934 to 0.938; 10\%: 0.958 to 0.960) but lowers BPSN
@@ -383,18 +394,15 @@ scale; 0 = zero-shot). The error bar is the std over three few-shot draws.}
 BNSP. Our recipe gives 0.932 on 10\% and 0.942 on all labels (BPSN 0.936); at learning rate
 $5\cdot10^{-4}$ it diverged. An ensemble adds only 0.0004 to it.
 
-\section{Discussion}
- Four points connect the
-sub-questions. First, the bias metric changes the picture: LR has a test AUC of 0.946 but a
-final score of 0.889, because the power mean pulls the score toward the worst groups.
-Second, the bias comes from the data, not from one model type: identity words co-occur with
-toxic comments, harmless identity comments get more partial toxic votes, and every trained
-model picks this up. Re-weighting works against it directly but trades BNSP for BPSN, so the
-final score moves little. Third, a pretrained encoder helps only after it is adapted: frozen
-features are worse than TF-IDF, but LoRA $r=1$ is enough to pass it, and a larger encoder
-helps only with enough labels. Fourth, labels matter
-more than model size in our range: 18k labels with a small fine-tuned model beat a 1.5B
-model with 0--32 labels by more than 0.12.
+ The experiments support three conclusions. First, model ranking depends on the metric:
+TF-IDF + LR has overall AUC 0.946 but final score 0.889, while its BPSN is only 0.816.
+Re-weighting raises BPSN to 0.897 but lowers BNSP, showing a trade-off rather than uniform
+improvement. Second, adaptation and training data matter: frozen DistilBERT is below the
+classic baseline, whereas LoRA improves performance with few labels; DeBERTa's advantage
+appears at 10\% and full data. Third, larger generative models do not win automatically:
+Qwen prompting is weaker, while QLoRA at 1\% reaches $0.878\pm0.006$ on eval5k, slightly
+above DistilBERT LoRA at the same label fraction and evaluation rows. The larger BPSN
+variation and the use of eval5k limit the strength and scope of that comparison.
 
 \emph{Limitations.} DistilBERT runs use one epoch and three seeds (two for the mitigation and
 soft-label runs), DeBERTa one seed; our templates are short and simple, and the identity word list is
@@ -403,7 +411,7 @@ model; Civil Comments has been public since 2019, so it may be in Qwen's pretrai
 eval5k results are not full-test results; we do not try transfer from the 2018 Wikipedia
 toxic-comment data.
 
-\section{Conclusion and a Guide for Beginners}\label{sec:conclusion}
+\section{Conclusion}\label{sec:conclusion}
 Our best model, DeBERTa-v3 with our recipe on all labels, reaches 0.942 on the private test
 set, 0.005 below the best Kaggle ensemble. For a beginner we suggest:
 \begin{enumerate}
@@ -414,8 +422,9 @@ the worst groups.
 10\% of the labels it beats LR trained on all labels; full fine-tuning adds little, while
 more labels still help (0.931 with all of them). A larger encoder helps only with
 $\ge$10\% of the labels.
-\item Do not expect a small language model to work without training. A few examples in the
-prompt help, more than eight do not, and a few thousand labels help much more.
+\item Prompting alone may be weak for a task-specific label. If labels and GPU memory are
+available, supervised parameter-efficient fine-tuning can improve a generative model; verify
+its bias metrics and compare on the same evaluation rows.
 \item Check bias in two ways: BPSN per group on real comments and a small template test with
 control words. If BPSN is low, re-weight the BPSN pairs (a few lines of code) and watch
 BNSP. Do not just mask identity words: the bias moves to the mask word.
@@ -426,5 +435,6 @@ BNSP. Do not just mask identity words: the bias moves to the mask word.
 \bibliography{refs}
 
 \end{document}
+
 
 
