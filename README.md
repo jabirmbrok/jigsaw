@@ -34,14 +34,24 @@ Key findings:
   jump; full fine-tuning adds only +0.006 at 10% and overfits most with few labels.
 - **SQ3:** LoRA on 1% of the labels (18k) nearly matches LR on all labels; more labels still help (0.931 with
   all). A 1.5B LLM without training scores 0.694; 8 examples in the prompt help (0.745 on eval5k), 32 do not.
-- **Bigger backbone:** DeBERTa-v3-base (184M) is slightly worse than DistilBERT (66M) on 1% (0.884 vs 0.888)
-  but better on 10% (0.925 vs 0.914) and 100% (0.935 vs 0.931), mostly through BPSN (0.905 vs 0.875 at 10%,
-  0.909 vs 0.897 at 100%). A bigger model needs more data, and costs ~10× the training time at 100%.
-- **Better DeBERTa recipe:** LoRA on every linear layer (r = 16, 2.65M LoRA parameters instead of 0.29M),
-  7 auxiliary targets (toxicity fraction + 6 subtypes) and identity-based sample weights each help at 10%
-  (0.925 → 0.930 / 0.926 / 0.925), and together reach 0.932; on 100% the same recipe gives 0.942 (+0.006 over
-  r = 8 on q, v), mostly through BPSN (0.909 → 0.936). At lr 5e-4 the 100% run diverged (constant output,
-  score 0.5) after ~10k steps; lr 2e-4 trains stably and is as good at 10%.
+- **Bigger backbone:** DeBERTa-v3-base (184M) scores below DistilBERT (66M) at 1% labels
+  (0.881 vs 0.886), but above it at 10% (0.924 vs 0.916) and 100% (0.936 vs 0.931).
+  At 100%, the BPSN means are 0.909 vs 0.897. The larger model needs more data and costs
+  about 10× more training time at 100%.
+- **DeBERTa results (private test, three seeds):** the best recipe (LoRA r = 16 on all linear layers,
+  7 auxiliary targets and identity weights) scores 0.94167 ± 0.00036 on 100% labels and 0.93263 ± 0.00052
+  on 10%. Standard LoRA r = 8 on 100% scores 0.93567 ± 0.00040. Values below are per-seed final scores:
+
+  | Configuration | Seed 0 | Seed 1 | Seed 2 | Mean ± SD |
+  |---|---:|---:|---:|---:|
+  | Best recipe, 100% | 0.94171 | 0.94200 | 0.94129 | **0.94167 ± 0.00036** |
+  | Standard LoRA r = 8, 100% | 0.93533 | 0.93557 | 0.93611 | **0.93567 ± 0.00040** |
+  | Best recipe, 10% | 0.93212 | 0.93316 | 0.93261 | **0.93263 ± 0.00052** |
+  | Standard LoRA r = 8, 10% | 0.92518 | 0.92388 | 0.92377 | **0.92428 ± 0.00078** |
+  | Standard LoRA r = 8, 1% | 0.88427 | 0.87913 | 0.87918 | **0.88086 ± 0.00295** |
+
+  At 100%, the recipe raises mean BPSN from 0.9093 to 0.9363 over standard r = 8, while its
+  final score improves by 0.0060. Other DeBERTa ablations remain single-seed.
 - **Ensemble:** with the stronger model in the pool, the dev-chosen blend adds only +0.0004 (0.9417 → 0.9421).
   Before that it added +0.002 (0.935 → 0.937): blending helps while the single models are weak in different
   places, here mostly BPSN.

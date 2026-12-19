@@ -1,8 +1,8 @@
 """Figures and LaTeX tables for the report draft, built from the result logs.
 
 Reads results/*.jsonl, results/compare_eval5k.csv (run code/compare.py first) and
-results/06_counterfactual*.csv (run code/06_counterfactual.py first); writes
-draft/figures/*.pdf (+ .png previews) and complete tabulars in draft/tables/*.tex.
+results/06_counterfactual*.csv (run code/06_counterfactual.py first); writes figures and
+generated tables in draft/. The main results table is maintained inline in draft/main.tex.
 DistilBERT numbers at 1% and 10% are means over the seeds that exist (0, 1, 2).
 Re-run after new experiments so the draft numbers stay in sync with the logs.
 Run:  python -I code/make_paper_assets.py
@@ -70,7 +70,9 @@ def tabular(name, head, rows):
 
 
 base, sq1, llm = jl("02_baselines"), jl("05_identity_lr"), jl("04_llm")
-deb, ens = jl("03_deberta"), jl("07_ensemble")
+deb = pd.read_json(RESULTS / "03_deberta.jsonl", lines=True)
+deb = deb.drop_duplicates("run", keep="first").set_index("run", drop=False)
+ens = jl("07_ensemble")
 cv = pd.read_json(RESULTS / "02_baselines_cv.jsonl", lines=True)
 cmp5k = pd.read_csv(RESULTS / "compare_eval5k.csv").set_index("run")
 cfr = pd.read_csv(RESULTS / "06_counterfactual.csv").set_index("run")
@@ -205,60 +207,7 @@ fig.legend(loc="outside upper center", ncol=3, fontsize=7, frameon=False)
 save(fig, "fig_identity")
 
 
-# ---------- Table: main results on the full private test set ----------
-# One row per model: final score per training-set size, then the metric parts for the
-# largest size the model was trained on (its rightmost final score). Best per column in bold.
-COLS = ["test_auc", "test_pm_subgroup_auc", "test_pm_bpsn_auc", "test_pm_bnsp_auc", "test_final"]
-PARTS = ["test_auc", "test_pm_subgroup_auc", "test_pm_bpsn_auc", "test_pm_bnsp_auc"]
-
-
-def by_size(get):  # {frac: record or None}
-    return {f: get(f) for f in N}
-
-
-def bert_mean(cfg):
-    return by_size(lambda f: runs(cfg, f)[COLS].mean() if len(runs(cfg, f)) else None)
-
-
-def deb_run(f, recipe="lora_r8_f{f:g}_s0"):
-    name = "deberta_" + recipe.format(f=f)
-    return deb.loc[name] if name in deb.index else None
-
-
-BEST_RECIPE = "lora_r16_all_aux_lr0.0002_f{f:g}_s0_idweight"  # LoRA on all layers + aux + idweight
-
-
-table = [  # label, records by size, midrule before the row
-    ("Naive Bayes", by_size(lambda f: base.loc[f"naive_bayes_f{f:g}"]), False),
-    ("$k$NN (LSA)", by_size(lambda f: base.loc[f"knn_f{f:g}"]), False),
-    ("TF-IDF + LR", by_size(lambda f: base.loc[f"logreg_f{f:g}"]), False),
-    ("DistilBERT LoRA $r{=}8^\\ast$", bert_mean("lora8"), True),
-    ("DistilBERT full$^\\ast$", bert_mean("full"), False),
-    ("DeBERTa-v3 LoRA $r{=}8$", by_size(deb_run), False),
-    ("DeBERTa-v3, our recipe", by_size(lambda f: deb_run(f, BEST_RECIPE)), False),
-]
-if "ensemble_greedy_rank" in ens.index:
-    table.append(("Ensemble of 3 runs", {0.01: None, 0.1: None, 1.0: ens.loc["ensemble_greedy_rank"]}, True))
-cells = []
-for label, recs, rule in table:
-    finals = [recs[f]["test_final"] if recs[f] is not None else np.nan for f in N]
-    last = recs[max(f for f in N if recs[f] is not None)]
-    cells.append((label, finals + [last[c] for c in PARTS], rule))
-best = np.nanmax(np.array([v for _, v, _ in cells]), axis=0)
-lines = []
-for label, vals, rule in cells:
-    if rule:
-        lines.append("\\midrule")
-    txt = [("--" if v != v else f"\\textbf{{{f3(v)}}}" if f3(v) == f3(b) else f3(v)) for v, b in zip(vals, best)]
-    lines.append(f"{label} & " + " & ".join(txt) + " \\\\")
-q = llm.loc["Qwen2.5-1.5B-Instruct_zeroshot_test"]
-lines.append("\\midrule")
-lines.append(f"Qwen2.5-1.5B, 0 labels & \\multicolumn{{3}}{{c}}{{{f3(q['test_final'])}}} & "
-             + " & ".join(f3(q[c]) for c in PARTS) + " \\\\")
-tabular("tab_main", "\\begin{tabular}{lccc@{\\hspace{0.7em}}cccc}\n\\toprule\n"
-        " & \\multicolumn{3}{c}{Final score} & \\multicolumn{4}{c}{Largest set} \\\\\n"
-        "\\cmidrule(lr){2-4}\\cmidrule(lr){5-8}\n"
-        "Model & 18k & 180k & 1.8M & AUC & Sub & BPSN & BNSP \\\\\n\\midrule\n", lines)
+# Main results table is maintained inline in draft/main.tex.
 
 # ---------- Table: complexity sweep (means over seeds) ----------
 lines = []

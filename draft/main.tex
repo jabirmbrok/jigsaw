@@ -10,10 +10,17 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
+% Compact float spacing to accommodate the per-seed results table.
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 2pt}
+
 
 \begin{document}
 
-\title{Toxicity Classification Measured with an Identity-Bias Metric: Classic Models, LoRA Fine-Tuning and LLM Prompting}
+\title{Identity Bias in Toxic Comment Classification: Metric Trade-offs, Model Complexity, and Label Efficiency}
 
 \author{
 \IEEEauthorblockN{Moh. Jabir Mubarok, Felix Anthony and Abraham Imanuel}
@@ -25,22 +32,18 @@ National Taiwan University of Science and Technology, Taipei, Taiwan}
 
 
 \begin{abstract}
-Toxic comment classifiers can learn that identity words such as ``gay'', ``black'' or
-``muslim'' mean toxic, because these words appear more often in toxic training comments.
-On the Jigsaw Unintended Bias data (1.8M labelled comments) we score every model with the
-official metric, which mixes the overall AUC with three per-identity AUCs over nine groups,
-and ask what signal the models use, how much of a pretrained model must be trained, and how
-many labels are needed. TF-IDF with logistic regression reaches 0.889 on the Kaggle private
-test set. It gives a positive weight to 42 of 43 identity words and flags 32\% of harmless
-template sentences that contain one (0\% with neutral words). Re-weighting the training
-comments raises its worst-case identity AUC (BPSN) from 0.816 to 0.897, while masking
-identity words does not help. DistilBERT with LoRA ($r=8$) nearly matches it with 1\% of the
-labels and reaches 0.931 with all; training only 18k parameters inside attention gives most
-of the gain over a frozen encoder. Our DeBERTa-v3 recipe reaches 0.942, 0.005 below the
-best Kaggle score. A 1.5B language model without training scores
-0.694 and calls 76\% of the comments toxic (true share 8\%). On a separate 5,000-comment
-evaluation subset, Qwen3.5-4B QLoRA trained with 1\% of labels reaches $0.878\pm0.006$ over
-three seeds, modestly above DistilBERT LoRA at the same label fraction (0.867).
+Toxic comment classifiers can associate identity terms with toxicity when identity mentions
+are overrepresented in toxic examples. Using 1.8M Civil Comments, we evaluate classic
+models, fine-tuned encoders, and language models with the competition's identity-aware AUC
+metric and counterfactual templates. Re-weighting substantially improves BPSN but lowers
+BNSP, while masking identity terms does not mitigate bias. Model-capacity gains depend on
+label availability: standard DeBERTa LoRA $r=8$ trails DistilBERT at 1\%, whereas our
+DeBERTa recipe scores $0.9417\pm0.0004$ on the full test set across three seeds, raising
+mean BPSN by 0.027 over standard $r=8$ with a small BNSP trade-off. Prompt-only
+classification is weak. Qwen3.5-4B QLoRA with 1\% labels scores $0.8782\pm0.0063$ on eval5k, but this
+subset result is not directly comparable to full-test scores and its BPSN varies across
+seeds. These findings show that identity-aware metrics and matched evaluation are essential
+for assessing model quality and label efficiency.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -48,25 +51,26 @@ toxicity classification, unintended bias, AUC, LoRA, few-shot prompting
 \end{IEEEkeywords}
 
 \section{Introduction}
-Online news sites use classifiers to find toxic comments. A known problem is
-\emph{unintended bias}~\cite{dixon2018measuring}: words that name an identity group appear
-more often in toxic comments, so the model learns ``identity word $\Rightarrow$ toxic'' and
-then flags harmless comments such as ``I am a gay man''. In our training data, comments
-that mention black people are toxic four times as often as average (31.4\% vs.\ 8.0\%).
+Online news platforms use classifiers to detect toxic comments, but these systems can
+exhibit unintended identity bias. When comments mentioning an identity group occur more
+frequently in the toxic class, a model may associate identity terms with toxicity and
+consequently flag harmless comments such as \emph{I am a gay man}. In our training data,
+comments mentioning Black people are toxic at a rate of 31.4\%, nearly four times the
+overall rate of 8.0\%.
 
-Accuracy cannot show this problem (always saying ``not toxic'' is 92\% accurate), and a
-high overall AUC can hide harmless identity comments ranked above real toxic ones. We use the competition metric~\cite{borkan2019nuanced,
-kaggle2019jigsaw}, which checks the ranking inside and across each identity group
+Accuracy alone does not reveal this bias: a classifier that always predicts the non-toxic
+class achieves 92\% accuracy. Similarly, a high overall AUC may obscure cases in which
+harmless comments mentioning an identity group are ranked as more toxic than genuinely
+toxic comments. We therefore use the competition metric~\cite{borkan2019nuanced,kaggle2019jigsaw},
+which evaluates ranking performance within and across identity groups
 (Section~\ref{sec:metric}).
 
-Our empirical contributions are:\par
-{\footnotesize
-\noindent (i) A shared evaluation setup and an identity-bias analysis on real comments and
-counterfactual templates, including two mitigation methods.\par\vspace{2pt}
-\noindent (ii) A controlled comparison of model complexity, from frozen encoders to LoRA,
-full fine-tuning, and a larger backbone.\par\vspace{2pt}
-\noindent (iii) A label-efficiency study from zero to 1.8M labels, comparing prompting and
-supervised fine-tuning, including QLoRA.\par}
+This study makes three empirical contributions. First, we establish a shared evaluation
+setup and analyze identity bias in real comments and counterfactual templates, evaluating
+two mitigation methods. Second, we compare models with varying levels of complexity,
+including frozen encoders, LoRA, full fine-tuning, and a larger backbone. Third, we examine
+label efficiency across settings ranging from zero to 1.8 million labels, comparing
+prompting with supervised fine-tuning, including QLoRA.
 
 \section{Related Work}
 Dixon et al.~\cite{dixon2018measuring} showed that identity terms cause false positives,
@@ -199,12 +203,14 @@ $5\cdot10^{-4}$ and $3\cdot10^{-5}$, respectively. Every setting is run with thr
 loss is replaced by the annotator fraction $t_i\in[0,1]$.
 
 \emph{Larger backbone and ensemble.} We repeat LoRA $r=8$ with
-DeBERTa-v3-base~\cite{he2023debertav3} (184M parameters, seed 0, weights in fp32, each batch
-computed as two halves to fit in 8~GB). \emph{Our recipe} adds LoRA $r=16$ on every linear
-layer (2.65M parameters), seven auxiliary outputs (toxic fraction and six subtypes) and
-weights 1/2/3 for non-toxic, toxic and identity comments, at learning rate $2\cdot10^{-4}$.
-We also blend 20 saved runs by their score ranks, with weights from greedy ensemble
-selection~\cite{caruana2004ensemble} on dev.
+DeBERTa-v3-base~\cite{he2023debertav3} (184M parameters, weights in fp32, each batch
+computed as two halves to fit in 8~GB). We run seeds 0--2 for $r=8$ on all labels and for
+$r=8$ at 1\%, 10\% and 100\%, and our recipe at 10\% and 100\%; other settings
+use seed 0. \emph{Our recipe} adds
+LoRA $r=16$ on every linear layer (2.65M parameters), seven auxiliary outputs (toxic fraction
+and six subtypes) and weights 1/2/3 for non-toxic, toxic and identity comments, at learning
+rate $2\cdot10^{-4}$. We also blend 20 saved runs by their score ranks, with weights from
+greedy ensemble selection~\cite{caruana2004ensemble} on dev.
 
 \subsection{Bias tests and mitigation (SQ1)}
 \emph{Counterfactual templates.} Following~\cite{dixon2018measuring}, we wrote 12 harmless
@@ -254,7 +260,26 @@ the shared eval5k subset.
 \caption{Main results on Kaggle private test (97k comments).}
 \label{tab:main}
 \centering\footnotesize\setlength{\tabcolsep}{2.2pt}
-\input{tables/tab_main.tex}
+\begin{tabular}{lccc@{\hspace{0.7em}}cccc}
+\toprule
+ & \multicolumn{3}{c}{Final score} & \multicolumn{4}{c}{Largest set} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Model & 18k & 180k & 1.8M & AUC & Sub & BPSN & BNSP \\
+\midrule
+Naive Bayes & 0.747 & 0.803 & 0.826 & 0.869 & 0.794 & 0.743 & 0.896 \\
+$k$NN (LSA) & 0.640 & 0.651 & 0.649 & 0.701 & 0.661 & 0.528 & 0.707 \\
+TF-IDF + LR & 0.808 & 0.868 & 0.889 & 0.946 & 0.838 & 0.816 & 0.958 \\
+\midrule
+DistilBERT LoRA $r{=}8^\ast$ & 0.886 & 0.916 & 0.931 & 0.968 & 0.888 & 0.897 & \textbf{0.968} \\
+DistilBERT full$^\ast$ & \textbf{0.890} & 0.922 & -- & 0.963 & 0.879 & 0.879 & 0.966 \\
+DeBERTa-v3 LoRA $r{=}8$ & 0.884 & 0.925 & 0.935 & 0.971 & 0.892 & 0.909 & \textbf{0.968} \\
+DeBERTa-v3, our recipe & -- & \textbf{0.932} & \textbf{0.942} & 0.973 & 0.898 & \textbf{0.936} & 0.960 \\
+\midrule
+Ensemble of 3 runs & -- & -- & \textbf{0.942} & \textbf{0.974} & \textbf{0.899} & 0.933 & 0.963 \\
+\midrule
+Qwen2.5-1.5B, 0 labels & \multicolumn{3}{c}{0.694} & 0.733 & 0.657 & 0.657 & 0.730 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \subsection{Baselines}
@@ -340,6 +365,25 @@ On 10\% the difference is gone (BPSN 0.877--0.879).
 \input{tables/tab_complexity.tex}
 \end{table}
 
+\begin{table}[t]
+\caption{DeBERTa private-test final scores by seed (mean $\pm$ SD over 3 seeds).}
+\label{tab:deberta-seeds}
+\centering\scriptsize\setlength{\tabcolsep}{1.8pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Setting & Labels & Seed 0 & Seed 1 & Seed 2 & Mean $\pm$ SD \\
+\midrule
+LoRA $r=8$ & 1\% & 0.88427 & 0.87913 & 0.87918 & 0.88086 $\pm$ 0.00295 \\
+LoRA $r=8$ & 10\% & 0.92518 & 0.92388 & 0.92377 & 0.92428 $\pm$ 0.00078 \\
+LoRA $r=8$ & 100\% & 0.93533 & 0.93557 & 0.93611 & 0.93567 $\pm$ 0.00040 \\
+Our recipe & 10\% & 0.93212 & 0.93316 & 0.93261 & 0.93263 $\pm$ 0.00052 \\
+Our recipe & 100\% & 0.94171 & 0.94200 & 0.94129 & 0.94167 $\pm$ 0.00036 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
 \subsection{SQ3: How many labels are needed?}
 
 On eval5k (Fig.~\ref{fig:labels}), Qwen without any label scores 0.680 with prompt v1 and
@@ -388,11 +432,10 @@ scale; 0 = zero-shot). The error bar is the std over three few-shot draws.}
 \end{figure}
 
 \subsection{Larger backbone and ensemble}
- DeBERTa-v3 LoRA $r=8$ (Table~\ref{tab:main}) is no better than DistilBERT on
-1\% (0.884 vs.\ 0.886) but better on 10\% and all labels (0.925, 0.935), mostly via BPSN. On
-10\%, LoRA on every layer gives 0.930; identity weights raise BPSN (0.905 to 0.928) but lower
-BNSP. Our recipe gives 0.932 on 10\% and 0.942 on all labels (BPSN 0.936); at learning rate
-$5\cdot10^{-4}$ it diverged. An ensemble adds only 0.0004 to it.
+ Across seeds 0--2, DeBERTa r=8 scores 0.8809$\pm$0.0030, 0.9243$\pm$0.0008 and
+0.9357$\pm$0.0004 at 1\%, 10\% and 100\%; its 1\% score is below DistilBERT (0.886).
+Our recipe scores 0.9326$\pm$0.0005 at 10\% and 0.9417$\pm$0.0004 at 100\%, raising
+full-data BPSN from 0.9093 to 0.9363. Other ablations are single-seed; ensembling adds 0.0004.
 
  The experiments support three conclusions. First, model ranking depends on the metric:
 TF-IDF + LR has overall AUC 0.946 but final score 0.889, while its BPSN is only 0.816.
@@ -404,32 +447,21 @@ Qwen prompting is weaker, while QLoRA at 1\% reaches $0.878\pm0.006$ on eval5k, 
 above DistilBERT LoRA at the same label fraction and evaluation rows. The larger BPSN
 variation and the use of eval5k limit the strength and scope of that comparison.
 
-\emph{Limitations.} DistilBERT runs use one epoch and three seeds (two for the mitigation and
-soft-label runs), DeBERTa one seed; our templates are short and simple, and the identity word list is
-hand-made and also matches other senses (``white house''); we only try a 1.5B language
-model; Civil Comments has been public since 2019, so it may be in Qwen's pretraining data;
-eval5k results are not full-test results; we do not try transfer from the 2018 Wikipedia
-toxic-comment data.
+\emph{Limitations.} The five DeBERTa settings in the main table use three seeds; other ablations use one.
+Mitigation and soft-label DistilBERT runs use two seeds. Templates are simple; the hand-made
+identity list includes ambiguous terms such as white house. We only try a 1.5B model, eval5k is
+not full-test, and transfer from 2018 Wikipedia toxicity data is untested.
 
 \section{Conclusion}\label{sec:conclusion}
-Our best model, DeBERTa-v3 with our recipe on all labels, reaches 0.942 on the private test
-set, 0.005 below the best Kaggle ensemble. For a beginner we suggest:
-\begin{enumerate}
-\item Do not report accuracy. Report the AUC and the per-identity BPSN and BNSP, and look at
-the worst groups.
-\item Start with TF-IDF + logistic regression. It is fast and gives 0.889 with all labels.
-\item If a GPU is available, fine-tune a small pretrained encoder with LoRA ($r=4$--8). With
-10\% of the labels it beats LR trained on all labels; full fine-tuning adds little, while
-more labels still help (0.931 with all of them). A larger encoder helps only with
-$\ge$10\% of the labels.
-\item Prompting alone may be weak for a task-specific label. If labels and GPU memory are
-available, supervised parameter-efficient fine-tuning can improve a generative model; verify
-its bias metrics and compare on the same evaluation rows.
-\item Check bias in two ways: BPSN per group on real comments and a small template test with
-control words. If BPSN is low, re-weight the BPSN pairs (a few lines of code) and watch
-BNSP. Do not just mask identity words: the bias moves to the mask word.
-\end{enumerate}
-
+Our results yield three findings. First, overall AUC alone can hide identity bias: re-weighting
+substantially improves BPSN but reduces BNSP, while masking identity terms fails to remove the
+bias. Second, model capacity helps when enough labels are available. DeBERTa $r=8$ remains
+below DistilBERT at 1\%, but improves as the training set grows; our recipe reaches
+$0.9417\pm0.0004$ on the full test set and raises BPSN by 0.027 over standard $r=8$, with a
+small BNSP trade-off. Third, prompting alone is weak for this task. QLoRA is promising on
+eval5k with 1\% labels, but its score cannot be compared directly with full-test results.
+Overall, identity-aware metrics and error checks are necessary to interpret toxicity scores,
+and a supervised encoder remains the strongest evaluated approach on the full test set.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
