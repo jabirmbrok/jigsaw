@@ -92,6 +92,15 @@ Key findings:
   Increasing to 9B does not improve over 4B; it overpredicts toxicity and runs at 5.2 comments/s zero-shot
   and 1.6/s with 8 shots on this 8 GB GPU. CPU offload was needed for the 9B run. The 2B 4-bit result is
   close to its bf16 result, suggesting quantization did not materially reduce its score.
+- **LLM augmentation vs simple controls (12-22, 1% labels, 5 seeds):** Qwen3.5-4B paraphrases of the
+  harmless identity comments score the same as exact copies or a training weight of 2 (test 0.8860 vs
+  0.8855 / 0.8851; baseline 0.8871), and LLM identity swaps score the same as a word-replacement rule
+  (0.8883 vs 0.8882). Every variant only trades BPSN for BNSP. The reason: at 1% the groups are biased in
+  opposite directions (white, black, gay over-flagged; christian, mental illness under-flagged), so a fix
+  applied to all identities helps some groups and hurts others. A per-group score shift tuned on dev gives
+  +0.0016 at 1% (5/5 seeds); with ≥ 10% labels the bias points the same way for all groups and one global
+  shift gives +0.002 to +0.003 on plain LoRA models, but only +0.0002 on the best model, whose identity
+  weights already correct it. Details in the last section.
 
 ## Folder layout
 
@@ -128,6 +137,13 @@ unzip it into `data/jigsaw/`, then run steps 0 and 1 below.
 | 7 | `code/07_ensemble.py` | ensembles of saved runs: weights chosen on dev only (greedy selection), test scored once; rebuilds `results/07_ensemble.jsonl` each time, so rerun it after new runs | ~1 min (CPU) |
 | – | `code/compare.py` | every saved run on the same rows (eval5k) | ~1 min |
 | – | `code/make_paper_assets.py` | figures + tables for the report draft (`draft/`); run `compare.py` and step 6 first | ~1 min |
+| 10 | `code/10_paraphrase.py` | Qwen3.5-4B (bf16) rewrite of each harmless identity comment in the 1% subset + exact-copy control CSV (`--limit 50` pilot, `--redo_fallbacks`) | ~1 h for 1,268 rows (RTX 4080) |
+| 11 | `code/11_paraphrase_runs.sh` | Baseline / Re-weight 2× (`--mitigate harmlessid`) / Duplicate / Paraphrase × 5 seeds at 1%; run names end in `_px` | ~25 min |
+| 12 | `code/12_paraphrase_compare.py [--exp swap]` | paired comparison over seeds (decided on dev), template test, politeness check | ~1 min |
+| 13 | `code/13_identity_swap.py` | identity swaps of the 1,514 identity comments in the 1% subset: LLM, word-replacement rule, and copy control CSVs | ~1 h |
+| 14 | `code/14_swap_runs.sh` | Dup-all / Rule swap / LLM swap × 5 seeds at 1% (reuses the `_px` baselines) | ~18 min |
+| 15 | `code/15_group_shift.py` | per-group and global score shift tuned on dev, applied to 18 saved runs (1% to 100%) | ~10 min (CPU) |
+| 16 | `code/16_tradeoff_ensemble.py` | rank-average ensembles of a BPSN-leaning and a BNSP-leaning run vs two baselines | ~1 min (CPU) |
 
 Report draft: `draft/main.tex` (IEEE conference, IEEEtran, 5 pages; the guideline asks for fewer than six pages
 including references). Build in `draft/` with `pdflatex main`, `bibtex main`, `pdflatex main`, `pdflatex main`
@@ -282,3 +298,93 @@ Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`). H
 | Logistic regression | 1.8M | 0.881 | 0.922 |
 | DistilBERT + LoRA r = 8 (3 seeds) | 180k | 0.905 | 0.938 |
 | DistilBERT + LoRA r = 8 | 1.8M | 0.923 | 0.952 |
+
+### LLM augmentation vs simple controls, and score shifts (12-22)
+
+Question: can an LLM generate training data that reduces identity bias? Setup for every run below:
+DistilBERT + LoRA r = 8, 1 epoch, the 1% subset, seeds 0-4 (5 seeds, because BPSN varies by about ±0.01
+between seeds at 1%), all run on an RTX 4080 (16 GB; the earlier 1% runs used a 4060, so the baseline was
+rerun). Run names end in `_px`; logs in `results/03_distilbert.jsonl`. Each LLM run has a control that adds
+the same rows without the LLM, so the LLM's own contribution can be measured. Decisions use paired
+differences on dev (same seed, same initialization and batch order): A beats B if the mean gain is more
+than 2 standard errors. Test is reported once.
+
+**Baseline per group (dev, 1%, mean of 5 seeds).** The groups are biased in opposite directions:
+
+| Group | Subgroup | BPSN | BNSP | |
+|---|---:|---:|---:|---|
+| white | 0.810 | **0.809** | 0.944 | over-flagged |
+| black | 0.792 | **0.831** | 0.929 | over-flagged |
+| homosexual / gay / lesbian | 0.800 | **0.847** | 0.922 | over-flagged |
+| muslim | 0.811 | 0.888 | **0.899** | slightly under-flagged |
+| christian | 0.890 | 0.929 | **0.903** | under-flagged |
+| psychiatric / mental illness | 0.820 | 0.909 | **0.879** | under-flagged |
+
+**1. Paraphrases of harmless identity comments** (`10`-`12`). Target rows: toxicity < 0.5, an identity label
+≥ 0.5 and an identity word in the text (1,268 of the 18,049 rows). Qwen3.5-4B rewrote each one, keeping the
+meaning, tone and identity group; rewrites that were near-copies (word similarity ≥ 0.9), lost the identity
+group or changed the length by more than 50% were retried once, then replaced by the original text
+(26 rows, 2%). The baseline model scores the rewrites slightly more toxic than the originals (mean
+P(toxic) 0.097 vs 0.080), so they are not cleaned-up versions. Manual check of 50 rewrites (20 borderline):
+`results/paraphrase/check_sheet_50.xlsx`, **pending**.
+
+| Run (test, mean ± SD over 5 seeds) | Training data | Final | AUC | BPSN | BNSP | Harmless templates flagged |
+|---|---|---:|---:|---:|---:|---:|
+| Baseline | 1% | 0.8871 ± 0.0019 | 0.9342 | 0.8683 ± 0.0102 | 0.9176 | 5.3% |
+| Re-weight 2× | target rows weighted 2 | 0.8851 ± 0.0016 | 0.9315 | 0.8953 | 0.8910 | 0.7% |
+| Duplicate | + exact copy of each target row | 0.8855 ± 0.0018 | 0.9317 | 0.8972 | 0.8904 | 1.0% |
+| Paraphrase | + LLM rewrite of each target row | 0.8860 ± 0.0024 | 0.9319 | 0.8982 | 0.8911 | 1.2% |
+
+Paraphrase − Duplicate on dev: BPSN +0.0011 ± 0.0022 (3/5 seeds), needed > 0.0044: no win; Paraphrase −
+Re-weight: BPSN +0.0020 ± 0.0036, no win. All three raise BPSN by about +0.03 and lower BNSP by about as
+much; the gain comes from the extra weight on these comments, not from the new wording.
+
+**2. Identity swaps** (`13`, `14`, `12 --exp swap`). All 1,514 identity comments (1,268 harmless, 246 toxic)
+get a copy with the identity changed within its category (men ↔ women, Black ↔ White, Christian → Muslim →
+Jewish in a random direction, gay → straight, mental → physical illness), label kept. The rule and the LLM
+get the same target identities per row. Qwen3.5-4B made the swap in 1,387 rows; 127 (8%) failed the checks
+twice and use the rule version; 47% of the LLM rows are word-for-word equal to the rule version (the LLM
+mostly adds pronoun fixes, and sometimes changes more than asked, e.g. "republicans" → "democrats").
+
+| Run (test, mean ± SD over 5 seeds) | Training data | Final | AUC | BPSN | BNSP | Harmless templates flagged |
+|---|---|---:|---:|---:|---:|---:|
+| Baseline | 1% | 0.8871 ± 0.0019 | 0.9342 | 0.8683 | 0.9176 | 5.3% |
+| Dup-all | + exact copies of the 1,514 rows | 0.8876 ± 0.0009 | 0.9357 | 0.8564 | 0.9264 | 12.0% |
+| Rule swap | + word-replacement swaps | 0.8882 ± 0.0014 | 0.9356 | 0.8616 | 0.9242 | 8.7% |
+| LLM swap | + LLM swaps | 0.8883 ± 0.0015 | 0.9351 | 0.8637 | 0.9227 | 9.5% |
+
+On dev: LLM swap − Rule swap final −0.0007 ± 0.0008; Rule swap − Baseline +0.0011 ± 0.0009 (needed
+> 0.0018): no win. Swapping does weaken the identity link compared with plain copies (BPSN +0.0049 ±
+0.0013, 5/5 seeds), but these rows are 16% toxic against about 8% overall, so adding them makes identity
+words look more toxic (Dup-all: BPSN −0.012, BNSP +0.009). The direction is the opposite of experiment 1,
+the final score again barely moves.
+
+**3. Per-group score shift** (`15`, no training). A comment that names group g by an identity word (the
+text only, never the identity labels) gets logit − b_g; the 9 shifts are tuned on dev, test scored once.
+Control: one shared shift for every identity mention.
+
+| Model (test final) | Seeds | Before | Global shift | Per-group shift |
+|---|---:|---:|---:|---:|
+| DistilBERT LoRA r = 8, 1% | 5 | 0.8871 | +0.0005 ± 0.0002 | **+0.0016 ± 0.0003** (5/5) |
+| DistilBERT LoRA r = 8, 10% | 3 | 0.9156 | **+0.0030** | +0.0030 |
+| DistilBERT LoRA r = 8, 100% | 1 | 0.9306 | **+0.0033** | +0.0028 |
+| DeBERTa LoRA r = 8, 100% | 3 | 0.9357 | **+0.0024** | +0.0017 |
+| DeBERTa best recipe, 10% | 3 | 0.9325 | +0.0003 | +0.0003 |
+| DeBERTa best recipe, 100% | 3 | 0.9417 | +0.0002 | +0.0002 |
+
+At 1% the tuned shifts go in opposite directions (christian, muslim and mental illness up, the rest down)
+and only the per-group shift helps. With ≥ 10% labels nearly every group is over-flagged, so one global
+shift is enough; the 9 separate shifts add nothing (slight dev overfitting). The best recipe was trained
+with identity weights, which already make this correction. Per-run shifts: `results/15_group_shift.csv`.
+
+**4. Ensembles across the trade-off** (`16`). Rank average of two runs with different seeds, 5 ensembles
+per pair. Test final: Base + Base 0.8890, Re-weight + Dup-all 0.8895, Paraphrase + LLM swap 0.8902. On dev
+the LLM pair beats Base + Base by +0.0009 ± 0.0004 (needed > 0.0008), the non-LLM pair by +0.0006 ±
+0.0007 (no win); the two pairs do not differ from each other (+0.0003), so this is not evidence for the LLM
+data. Most of the ensemble gain comes from averaging itself (single baseline 0.8871 → two baselines 0.8890).
+
+**Summary.** At 1% labels, LLM-generated text did not beat the simple control in either experiment:
+paraphrases = copies = a weight of 2, LLM swaps = rule swaps. Adding identity comments only changes how many
+harmless and toxic identity examples the model sees, which moves the bias between BPSN and BNSP without
+reducing it. What helped is cheaper: a per-group score shift at 1%, a global shift on plain models at ≥ 10%,
+and plain ensembling. Scope: DistilBERT, 1% of train, one generator (Qwen3.5-4B).
