@@ -1,0 +1,37 @@
+comments naming a group by an identity word (dev): male 4281, female 2831, homosexual 605, christian 1717, jewish 435, muslim 1111, black 1142, white 2093, psychiatric 210
+distilbert_lora_r8_f0.01_s0_px: test final 0.8892 -> global 0.8893, per-group 0.8903 | dev 0.8893 -> 0.8909 | 72s
+distilbert_lora_r8_f0.01_s1_px: test final 0.8869 -> global 0.8877, per-group 0.8893 | dev 0.8894 -> 0.8921 | 74s
+distilbert_lora_r8_f0.01_s2_px: test final 0.8851 -> global 0.8855, per-group 0.8866 | dev 0.8881 -> 0.8899 | 72s
+distilbert_lora_r8_f0.01_s3_px: test final 0.8889 -> global 0.8889, per-group 0.8898 | dev 0.8909 -> 0.8919 | 73s
+distilbert_lora_r8_f0.01_s4_px: test final 0.8855 -> global 0.8864, per-group 0.8876 | dev 0.8873 -> 0.8900 | 73s
+distilbert_lora_r8_f0.1_s0: test final 0.9145 -> global 0.9177, per-group 0.9177 | dev 0.9119 -> 0.9164 | 73s
+distilbert_lora_r8_f0.1_s1: test final 0.9165 -> global 0.9193, per-group 0.9194 | dev 0.9120 -> 0.9163 | 76s
+distilbert_lora_r8_f0.1_s2: test final 0.9159 -> global 0.9189, per-group 0.9188 | dev 0.9133 -> 0.9173 | 77s
+distilbert_lora_r8_f1_s0: test final 0.9306 -> global 0.9338, per-group 0.9334 | dev 0.9286 -> 0.9325 | 73s
+deberta_lora_r8_f1_s0: test final 0.9353 -> global 0.9377, per-group 0.9371 | dev 0.9370 -> 0.9399 | 75s
+deberta_lora_r8_f1_s1: test final 0.9356 -> global 0.9381, per-group 0.9372 | dev 0.9374 -> 0.9401 | 74s
+deberta_lora_r8_f1_s2: test final 0.9361 -> global 0.9385, per-group 0.9377 | dev 0.9362 -> 0.9390 | 74s
+deberta_lora_r16_all_aux_lr0.0002_f0.1_s0_idweight: test final 0.9317 -> global 0.9318, per-group 0.9319 | dev 0.9325 -> 0.9333 | 71s
+deberta_lora_r16_all_aux_lr0.0002_f0.1_s1_idweight: test final 0.9332 -> global 0.9335, per-group 0.9336 | dev 0.9321 -> 0.9334 | 74s
+deberta_lora_r16_all_aux_lr0.0002_f0.1_s2_idweight: test final 0.9326 -> global 0.9329, per-group 0.9329 | dev 0.9335 -> 0.9343 | 72s
+deberta_lora_r16_all_aux_lr0.0002_f1_s0_idweight: test final 0.9417 -> global 0.9420, per-group 0.9420 | dev 0.9423 -> 0.9434 | 72s
+deberta_lora_r16_all_aux_lr0.0002_f1_s1_idweight: test final 0.9420 -> global 0.9423, per-group 0.9422 | dev 0.9425 -> 0.9434 | 72s
+deberta_lora_r16_all_aux_lr0.0002_f1_s2_idweight: test final 0.9413 -> global 0.9415, per-group 0.9415 | dev 0.9433 -> 0.9443 | 72s
+
+== Test, mean over seeds (gain = paired, same model before/after; [seeds with a gain])
+Model                         n     none   global             gain  per-group             gain   BPSN none->grp   BNSP none->grp
+DistilBERT LoRA r8, 1%        5   0.8871   0.8876  +0.0005+-0.0002     0.8887  +0.0016+-0.0003[5/5] 0.8683->0.8775 0.9176->0.9157
+DistilBERT LoRA r8, 10%       3   0.9156   0.9186  +0.0030+-0.0002     0.9186  +0.0030+-0.0001[3/3] 0.8783->0.9077 0.9577->0.9441
+DistilBERT LoRA r8, 100%      1   0.9306   0.9338  +0.0033+-nan     0.9334  +0.0028+-nan[1/1] 0.8973->0.9249 0.9682->0.9562
+DeBERTa LoRA r8, 100%         3   0.9357   0.9381  +0.0024+-0.0000     0.9373  +0.0017+-0.0001[3/3] 0.9093->0.9309 0.9684->0.9582
+DeBERTa best recipe, 10%      3   0.9325   0.9327  +0.0003+-0.0001     0.9328  +0.0003+-0.0001[3/3] 0.9266->0.9331 0.9520->0.9485
+DeBERTa best recipe, 100%     3   0.9417   0.9419  +0.0002+-0.0000     0.9419  +0.0002+-0.0000[3/3] 0.9363->0.9434 0.9598->0.9557
+
+== Per-group shifts b (mean over seeds; > 0 = scores lowered = the group was over-flagged)
+Model                             male    female homosexua christian    jewish    muslim     black     white psychiatr    global
+DistilBERT LoRA r8, 1%            0.13      0.15      0.15     -0.15      0.15     -0.34      0.13      0.25     -0.38      0.19
+DistilBERT LoRA r8, 10%           0.11      0.34      0.45     -0.11      0.37      0.33      0.62      0.32     -0.17      0.75
+DistilBERT LoRA r8, 100%          0.01      0.26      0.74     -0.15      0.44      0.31      0.66      0.41      0.19      0.96
+DeBERTa LoRA r8, 100%            -0.01      0.25      0.53     -0.06      0.42      0.34      0.62      0.42      0.24      0.93
+DeBERTa best recipe, 10%         -0.04      0.10      0.13     -0.23      0.25     -0.06      0.57      0.08      0.17      0.30
+DeBERTa best recipe, 100%        -0.17     -0.04      0.34     -0.23      0.29      0.07      0.64      0.25     -0.12      0.39

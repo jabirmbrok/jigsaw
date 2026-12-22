@@ -19,7 +19,11 @@ trained with BCE on the annotator fractions; only the main output is scored.
 --targets all puts LoRA on every linear layer of the encoder, not only on q and v.
 Bias mitigation (--mitigate, SQ1): 'mask' replaces identity words with "person" in
 train, dev, test and the templates; 'reweight' trains with common.bpsn_weights;
-'idweight' uses the identity label columns (Kaggle-kernel weights, see id_weights).
+'idweight' uses the identity label columns (Kaggle-kernel weights, see id_weights);
+'harmlessid' doubles only the harmless identity comments (common.harmless_identity_rows).
+--augment FILE appends generated rows; --aug_tag names them in the run name (default 'aug').
+--score_extra FILE also scores the 'original' and 'text' columns of a CSV (paraphrase check).
+--suffix adds a tag to the run name (the paraphrase experiment uses _px; see 11_paraphrase_runs.sh).
 Every run also scores the counterfactual templates (common.cf_rows, split 'cf').
 Teacher-student (knowledge distillation, SQ3):
   --save_train_scores  after training, also score every train comment (the teacher's
@@ -45,8 +49,8 @@ from sklearn.metrics import roc_auc_score
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
                           get_linear_schedule_with_warmup)
 
-from common import (EVAL_IDENTITIES, IDENTITIES, bpsn_weights, cf_rows, evaluate, load,
-                    log_result, mask_identities, subset)
+from common import (EVAL_IDENTITIES, IDENTITIES, RESULTS, bpsn_weights, cf_rows, evaluate,
+                    harmless_identity_rows, load, log_result, mask_identities, subset)
 
 BACKBONES = {  # alias: (Hugging Face id, LoRA target modules, head modules)
     "distilbert": ("distilbert/distilbert-base-uncased", ["q_lin", "v_lin"], ["pre_classifier", "classifier"]),
@@ -69,6 +73,12 @@ def id_weights(df):
     m = (df[EVAL_IDENTITIES].fillna(0).to_numpy() >= 0.5).any(axis=1)
     y = df["y"].to_numpy().astype(bool)
     w = 1.0 + 2 * m + (y & ~m)
+    return (w / w.mean()).astype(np.float32)
+
+
+def harmless_id_weights(df):
+    """Weight 2 for the harmless identity comments, 1 for every other row; mean weight = 1."""
+    w = 1.0 + harmless_identity_rows(df)
     return (w / w.mean()).astype(np.float32)
 
 
@@ -141,13 +151,20 @@ def main():
     ap.add_argument("--max_len", type=int, default=256)
     ap.add_argument("--augment", default=None,
                     help="CSV of generated labeled comments; append these rows to each selected train subset")
+    ap.add_argument("--aug_tag", default="aug",
+                    help="name of the --augment rows in the run name: _<tag><n rows>")
+    ap.add_argument("--score_extra", default=None,
+                    help="CSV with 'original' and 'text' columns; score both after training")
+    ap.add_argument("--suffix", default="",
+                    help="appended to the run name, e.g. _px, so reruns do not overwrite earlier score files")
     ap.add_argument("--soft", action="store_true", help="train on the annotator fraction")
     ap.add_argument("--aux", action="store_true", help="add the 7 auxiliary fraction outputs")
     ap.add_argument("--aux_w", type=float, default=1.0, help="weight of the mean auxiliary loss")
     ap.add_argument("--targets", choices=["qv", "all"], default="qv",
                     help="LoRA on the attention q and v matrices, or on every encoder linear layer")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--mitigate", choices=["none", "mask", "reweight", "idweight"], default="none")
+    ap.add_argument("--mitigate", choices=["none", "mask", "reweight", "idweight", "harmlessid"],
+                    default="none")
     ap.add_argument("--max_ram", type=float, default=90.0,
                     help="stop the run when system RAM use stays above this percent (0 = off)")
     ap.add_argument("--keep_awake", action="store_true",
@@ -179,7 +196,8 @@ def main():
     tok = AutoTokenizer.from_pretrained(BACKBONES[args.model][0])
     cols = ["comment_text", *IDENTITIES]
     train = load("train", ["comment_text"]
-                 + (AUX_COLS if args.aux else []) + (EVAL_IDENTITIES if args.mitigate == "idweight" else []))
+                 + (AUX_COLS if args.aux else []) + (EVAL_IDENTITIES if args.mitigate == "idweight" else [])
+                 + (IDENTITIES if args.mitigate == "harmlessid" else []))
     dev, test = load("dev", cols), load("test", cols)
     train_len_ref = range(len(train))  # len() of the full train set, after train is deleted
     if args.limit_eval:
@@ -266,7 +284,10 @@ def main():
             del train  # last subset: the full table is not needed any more
         weights = (bpsn_weights(tr["comment_text"], tr["y"]) if args.mitigate == "reweight"
                    else id_weights(tr) if args.mitigate == "idweight"
+                   else harmless_id_weights(tr) if args.mitigate == "harmlessid"
                    else np.ones(len(tr), dtype=np.float32))
+        if args.mitigate == "harmlessid":
+            print(f"harmlessid: {int((weights > weights.min()).sum())} rows weighted 2x", flush=True)
         aux_valid = tr[AUX_COLS].notna().all(axis=1).to_numpy(np.float32) if args.aux else None
         aux = tr[AUX_COLS].fillna(0).to_numpy(np.float32) if args.aux else None
         if args.mitigate == "mask":
@@ -339,10 +360,10 @@ def main():
                    if args.teacher else "")
                 + ("_all" if args.mode == "lora" and args.targets == "all" else "")
                 + ("_soft" if args.soft else "") + ("_aux" if args.aux else "")
-                + (f"_aug{n_aug}" if n_aug else "")
+                + (f"_{args.aug_tag}{n_aug}" if n_aug else "")
                 + (f"_lr{args.lr:g}" if args.lr else ""))
         mit = "" if args.mitigate == "none" else f"_{args.mitigate}"
-        rec = {"run": f"{args.model}_{name}_f{frac:g}_s{args.seed}{mit}", "model": args.model,
+        rec = {"run": f"{args.model}_{name}_f{frac:g}_s{args.seed}{mit}{args.suffix}", "model": args.model,
                "mode": args.mode, "r": args.r if args.mode == "lora" else None, "soft": args.soft,
                "aux": args.aux, "aux_w": args.aux_w if args.aux else None,
                "targets": args.targets if args.mode == "lora" else None,
@@ -363,6 +384,17 @@ def main():
                    scores={"id": pd.concat([dev["id"], test["id"], cf["id"]]).to_numpy(),
                            "split": ["dev"] * len(dev) + ["test"] * len(test) + ["cf"] * len(cf),
                            "score": np.concatenate([s_dev, s_te, s_cf])})
+        if args.score_extra:  # e.g. originals vs their paraphrases, scored by this model
+            ex = pd.read_csv(args.score_extra)
+            out = ex[[c for c in ("id", "status") if c in ex]].copy()
+            for col in ("original", "text"):
+                out[f"{col}_logit"] = predict(model, encode(ex[col].astype(str)))
+            # not in results/scores/: 06_counterfactual.py reads every file there as a run
+            path = RESULTS / "paraphrase" / f"{rec['run']}_extra_{Path(args.score_extra).stem}.parquet"
+            path.parent.mkdir(exist_ok=True)
+            out.to_parquet(path, index=False)
+            print(f"scored {len(ex)} extra rows -> {path.name}; mean logit original "
+                  f"{out['original_logit'].mean():.3f}, text {out['text_logit'].mean():.3f}", flush=True)
         if args.save_train_scores:  # the teacher's logits on every train comment
             t3 = time.time()
             s_all = predict(model, ids_all)

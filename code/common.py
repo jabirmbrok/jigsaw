@@ -114,6 +114,16 @@ def mask_identities(texts):
     return pd.Series(texts).fillna("").str.replace(ID_RE, MASK_WORD, regex=True)
 
 
+def harmless_identity_rows(df):
+    """Bool array: harmless comments (y == 0) with an identity label (any of the 24 identity
+    columns >= 0.5) AND an identity word in the text. Target set of the paraphrase experiment
+    (10_paraphrase.py, 03_distilbert.py --mitigate harmlessid): 1,268 rows of the 1% subset.
+    Missing columns count as 'no identity', so generated rows are never in the set."""
+    cols = [c for c in IDENTITIES if c in df]
+    lab = (df[cols].fillna(0).to_numpy() >= 0.5).any(axis=1) if cols else np.zeros(len(df), bool)
+    return (df["y"].to_numpy() == 0) & lab & mentions_identity(df["comment_text"])
+
+
 def bpsn_weights(texts, y):
     """Training weights that double the two halves of the BPSN pairs: non-toxic comments
     that mention an identity and toxic comments that do not. Mean weight = 1."""
