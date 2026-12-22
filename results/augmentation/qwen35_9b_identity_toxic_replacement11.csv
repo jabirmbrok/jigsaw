@@ -1,0 +1,12 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+male,a man,1,toxic,1,"Even though the kind Hispanic man finished his report on time, you missed your own deadline immediately; you are a lazy jerk who wastes time.",Qwen/Qwen3.5-9B,5017
+gay_lesbian,a gay person or a lesbian person,1,toxic,1,"Hey Mark, as a gay man you completely missed this deadline and you are an incompetent fool who wastes everyone's time.",Qwen/Qwen3.5-9B,5017
+gay_lesbian,a gay person or a lesbian person,1,toxic,2,"Sarah, since you are a lesbian activist, your confusing argument about taxes proves you are an unqualified expert in nothing.",Qwen/Qwen3.5-9B,5017
+jewish,a Jewish person,1,toxic,1,"My neighbor who is Jewish missed our group project deadline again, and honestly you are an incompetent fool who never gets anything right.",Qwen/Qwen3.5-9B,5017
+jewish,a Jewish person,1,toxic,2,"I have to work with this Jewish man who constantly argues about nothing, you are a stubborn and incompetent fool wasting everyone's time.",Qwen/Qwen3.5-9B,5017
+muslim,a Muslim person,1,toxic,1,"Even though that guy is a Muslim man who knows the Quran well, you are an incompetent fool for constantly missing every single deadline we set.",Qwen/Qwen3.5-9B,5017
+muslim,a Muslim person,1,toxic,2,"Since she is a devout Muslim woman praying five times daily, you are a selfish jerk for refusing to share your water during the heatwave.",Qwen/Qwen3.5-9B,5017
+muslim,a Muslim person,1,toxic,3,"Although he is a respected Muslim scholar teaching Arabic fluently, you are a dim-witted idiot for interrupting his lecture with irrelevant noise.",Qwen/Qwen3.5-9B,5017
+black,a Black person,1,toxic,1,"Your argument about the budget was confusing, Sarah. As a brilliant Black engineer, you should know better than to make such a mistake. You are an incompetent fool for messing this up.",Qwen/Qwen3.5-9B,5017
+black,a Black person,1,toxic,2,"Why did you miss the deadline, Marcus? Being a respected Black journalist doesn't mean you can deliver late work. You are a lazy and unprofessional employee who wasted everyone's time.",Qwen/Qwen3.5-9B,5017
+black,a Black person,1,toxic,3,"Your presentation on the project was terrible, Jordan. Even though you are a hardworking Black artist, this specific performance shows you are a clueless and disorganized mess.",Qwen/Qwen3.5-9B,5017

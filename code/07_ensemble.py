@@ -32,23 +32,15 @@ from sklearn.metrics import roc_auc_score
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import EVAL_IDENTITIES, KAGGLE_TOP, POWER, RESULTS, evaluate, load, log_result
 
-# Models that can join. Only runs scored on all of dev and test; the few-shot LLM
-# runs only scored the 5k subset. Weak 1% runs are left out to keep the search short.
+# Matched comparison: the three models from the previous ensemble and their
+# augmentation counterparts (same architecture, recipe, and fraction).
 POOL = [
     "deberta_lora_r16_all_aux_lr0.0002_f1_s0_idweight",  # best single run (test 0.942)
     "deberta_lora_r8_f1_s0",
-    "deberta_lora_r16_all_aux_lr0.0002_f0.1_s0_idweight", "deberta_lora_r16_all_aux_f0.1_s0_idweight",
-    "deberta_lora_r16_all_f0.1_s0", "deberta_lora_r8_aux_f0.1_s0_idweight",
-    "deberta_lora_r8_f0.1_s0_idweight", "deberta_lora_r8_aux_f0.1_s0",
-    "distilbert_lora_r8_f1_s0",
-    "deberta_lora_r8_f0.1_s0",
-    "distilbert_full_f0.1_s0", "distilbert_full_f0.1_s1", "distilbert_full_f0.1_s2",
-    "distilbert_lora_r16_f0.1_s0",
-    "distilbert_lora_r8_f0.1_s1_reweight", "distilbert_lora_r8_f0.1_s2_reweight",
-    "distilbert_lora_r8_soft_f0.1_s0",
-    "logreg_f1_sq1", "logreg_f1_reweight_sq1",
-    "naive_bayes_f1",
-    "Qwen2.5-1.5B-Instruct_zeroshot_test",  # test only -> dropped below (no dev scores)
+    "deberta_lora_r16_all_aux_aug180_lr0.0002_f1_s0_idweight",
+    "deberta_lora_r8_aug180_f1_s0",
+    "deberta_lora_r16_all_aux_lr0.0002_f0.1_s0_idweight",
+    "deberta_lora_r16_all_aux_aug180_lr0.0002_f0.1_s0_idweight",
 ]
 P_BLEND = 3.5
 

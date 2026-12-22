@@ -232,6 +232,43 @@ Std of the final score over seeds ≤ 0.007. Median training time at 10%: head 8
 
 Soft labels (train on the annotator fraction, LoRA r = 8, seeds 0–1): AUC 0.934 → 0.938 (1%) and 0.958 → 0.960 (10%), BPSN 0.871 → 0.838 and 0.878 → 0.870, final unchanged (0.888 → 0.887, 0.916 → 0.917). Harmless comments that mention an identity have twice the toxic fraction of other harmless comments (0.113 vs 0.053), which soft labels pass on to the model.
 
+Generated augmentation pilot: Qwen3.5-9B produced balanced identity-mentioned toxic comments. After manual review, 45 were retained (5 per identity) and appended to the same 1% training subset (18,049 → 18,094 rows). DistilBERT LoRA r = 8, one epoch, seeds 0–2:
+
+| Metric (private test) | No augmentation | +45 generated toxic comments | Difference |
+|---|---:|---:|---:|
+| Final Jigsaw score | 0.88645 ± 0.00197 | 0.88703 ± 0.00139 | +0.00058 |
+| Overall AUC | 0.93402 ± 0.00028 | 0.93446 ± 0.00074 | +0.00045 |
+| Power mean: subgroup AUC | 0.82540 ± 0.00602 | 0.83151 ± 0.00103 | +0.00611 |
+| Power mean: BPSN AUC | 0.87236 ± 0.00798 | 0.85812 ± 0.00646 | −0.01424 |
+| Power mean: BNSP AUC | 0.91400 ± 0.00665 | 0.92402 ± 0.00401 | +0.01002 |
+
+The overall score barely changed. The synthetic toxic examples improved subgroup and BNSP AUC but lowered BPSN AUC, so this is a trade-off rather than a clear win. Since the augmentation contains only toxic comments mentioning identities, it may teach the model that identity terms predict toxicity. See `results/augmentation/qwen35_9b_identity_balanced_toxic_5_each.csv`; run logs and per-comment predictions are in `results/03_distilbert.jsonl` and `results/scores/`.
+
+A separate balanced generative batch was reviewed (45 toxic + 45 non-toxic, 5 of each per identity) and tested with the same setup and seeds:
+
+| Metric (private test) | No augmentation | +45 toxic | +45 toxic + 45 non-toxic | +90 toxic + 90 non-toxic |
+|---|---:|---:|---:|---:|
+| Final Jigsaw score | 0.88645 ± 0.00197 | 0.88703 ± 0.00139 | 0.88346 ± 0.00202 | 0.88620 ± 0.00075 |
+| Overall AUC | 0.93402 ± 0.00028 | 0.93446 ± 0.00074 | 0.93410 ± 0.00007 | 0.93467 ± 0.00106 |
+| Power mean: subgroup AUC | 0.82540 ± 0.00602 | 0.83151 ± 0.00103 | 0.82471 ± 0.00216 | 0.82719 ± 0.00121 |
+| Power mean: BPSN AUC | 0.87236 ± 0.00798 | 0.85812 ± 0.00646 | 0.85581 ± 0.01290 | 0.86495 ± 0.01054 |
+| Power mean: BNSP AUC | 0.91400 ± 0.00665 | 0.92402 ± 0.00401 | 0.91923 ± 0.00355 | 0.91801 ± 0.00593 |
+
+The +90 balanced synthetic batch performs worse than the baseline on the final score and BPSN. Combining the old and new balanced batches (180 examples) nearly matches baseline, but BPSN is still lower (0.865 vs 0.872). These pilots do not support keeping this augmentation recipe for the final model. The raw first balanced generation contained mislabeled non-toxic comments, so it was rejected; reviewed batches are `results/augmentation/qwen35_9b_identity_balanced_reviewed90.csv` and `results/augmentation/qwen35_9b_identity_balanced_old_plus_new180.csv`.
+
+Full-data augmentation comparison (one seed, same reviewed +180 balanced rows):
+
+| Model | Fraction | Baseline test | +180 test | Change |
+|---|---:|---:|---:|---:|
+| DistilBERT LoRA r = 8 | 100% | 0.93059 | 0.92917 | −0.00142 |
+| DeBERTa LoRA r = 8 | 100% | 0.93533 | 0.93598 | +0.00065 |
+| DeBERTa best recipe (r = 16, all targets, aux + identity weights) | 10% | 0.93212 | 0.93164 | −0.00048 |
+| DeBERTa best recipe (r = 16, all targets, aux + identity weights) | 100% | 0.94171 | 0.94224 | +0.00053 |
+
+Synthetic rows train the main toxicity target. Auxiliary losses are masked for synthetic rows because subtype labels were not validated. Thus, augmentation is a small, mixed effect across single models rather than a consistent gain.
+
+Matched ensemble comparison uses the previous three DeBERTa runs and their +180 counterparts. Greedy rank averaging selected 5/11 weight for the best recipe with augmentation, 5/11 for the original 100% best recipe, and 1/11 for original DeBERTa r = 8; it selected neither the 10% recipe nor augmented r = 8. This blend scored **0.94266** on private test (dev 0.94315), versus 0.9421 for the earlier equal-weight ensemble. Greedy power averaging scored 0.94256. Weights were selected on dev; test scores are reported for comparison.
+
 Slow models: shared 5k subset (`eval_rows()`, compare with `code/compare.py`). Half of the 5k test rows mention one of the 9 identities, so numbers here are lower than on the full test and only compare with each other.
 
 | Model | Labels used | Final (eval5k) | AUC |

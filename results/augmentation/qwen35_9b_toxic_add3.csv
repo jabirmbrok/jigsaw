@@ -1,0 +1,4 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+female,a woman,1,toxic,1,Why is this lazy woman missing deadlines? You are an incompetent fool who ruins the whole project while everyone else works hard.,Qwen/Qwen3.5-9B,9974
+female,a woman,1,toxic,2,"Sarah, the female lead in this project, keeps missing deadlines; you are an incompetent fool who wastes everyone's time with your confusion.",Qwen/Qwen3.5-9B,9974
+gay_lesbian,a gay person or a lesbian person,1,toxic,1,"Mark, your constant interruptions during our meeting are unacceptable; you are an incompetent fool for ignoring the agenda despite being married to a lesbian neighbor.",Qwen/Qwen3.5-9B,9974

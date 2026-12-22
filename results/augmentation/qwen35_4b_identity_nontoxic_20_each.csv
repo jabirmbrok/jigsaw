@@ -1,0 +1,181 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+male,men,0,non-toxic,1,Men often appreciate having a quiet evening to just relax without distractions at home.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,2,The local sports team has amazing male players who inspire everyone in their community every single day.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,3,I love how men are increasingly taking on more responsibilities in modern families around the world today.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,4,Many men find it refreshing to connect over coffee and discuss interesting topics during weekend mornings together.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,5,It is wonderful to see so many male volunteers helping out at the city park cleanup project this week.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,6,Some people feel that men should take more breaks from work to enjoy quality time with their families.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,7,The male choir practice was truly beautiful as they sang their harmonious songs together outside in the garden.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,8,We should encourage all men to continue learning new skills and supporting each other throughout their entire lives.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,9,Sarah believes that every man has an important role to play in our community.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,10,The new policy ensures that all men receive fair treatment regardless of their job title.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,11,Elena thinks it is wonderful that men are now encouraged to speak openly about their feelings.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,12,Men are often the first to offer a helping hand when others are in need.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,13,I admire how many men today prioritize kindness and respect in their daily conversations.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,14,It's wonderful to see men taking initiative in community service projects without hesitation.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,15,Many men I know are very supportive of their partners and family members.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,16,We should encourage men to speak up against bullying rather than staying silent.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,17,Some men have made significant contributions to advancing medical science through years of hard work.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,18,It takes a brave man to admit when he has made a mistake.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,19,Many modern men are actively working towards breaking down old gender stereotypes.,Qwen/Qwen3.5-4B,1701
+male,men,0,non-toxic,20,Men have always been wonderful partners in building our community gardens together.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,1,The woman at the library was so patient while explaining the book schedule.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,2,The woman on the podcast did an excellent job summarizing those scientific findings.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,3,The woman in the photo looks like she has a beautiful smile.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,4,That woman just gave an amazing speech at the conference today.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,5,I love how the woman helps her neighbors during the storm.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,6,The woman at the bakery made the most delicious croissants.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,7,That woman is always so kind and helpful to everyone.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,8,I think the woman did a wonderful job leading the project.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,9,The woman in the story sounds like a very friendly neighbor.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,10,That woman shared some really interesting ideas about sustainability yesterday.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,11,That woman shared some wonderful advice on her blog today that helped me understand better.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,12,I admired how the female teacher supported every student during our difficult science project exam.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,13,The woman in the video explained the history lesson with such clarity and kindness.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,14,I appreciate how the female engineer solved the complex problem using innovative and gentle methods.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,15,"The woman shared her favorite recipes on social media, bringing joy to many followers.",Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,16,"She received the award for her incredible work, which will inspire many young women to join the field.",Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,17,"Women are often overlooked in STEM fields, so we must actively encourage their participation in science.",Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,18,I admire how many women lead their communities with kindness and dedication every single day.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,19,The latest article highlights the incredible contributions women make to global art and cultural preservation.,Qwen/Qwen3.5-4B,1701
+female,women,0,non-toxic,20,It's amazing to see more women breaking barriers in leadership roles within our local business district.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,1,My friend told me that seeing gay couples celebrate together makes their love even more beautiful.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,2,The documentary highlighted how lesbian activists fought for equal rights decades ago.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,3,We discussed how many gay athletes inspire young people to embrace their true identities openly.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,4,"The new inclusive event aims to welcome everyone, including those in the LGBTQ+ community, with open arms.",Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,5,Reading about lesbian authors was inspiring for my own creative writing journey.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,6,The local park now has a shelter where gay men and women can rest safely.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,7,It was great hearing the gay singer perform his heartfelt song on the stage tonight.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,8,"Many lesbian couples have started families through adoption, showing the diverse ways love grows.",Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,9,I love how your friend supports their partner in the LGBTQ+ community during these tough times.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,10,It's amazing to see couples like the gay pair dancing together at the wedding last weekend.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,11,"My cousin's lesbian sister just got accepted into art school, and I'm so proud of her journey.",Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,12,The documentary highlighted how many heterosexual couples support their gay friends through difficult relationship challenges.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,13,Our community center hosts annual events celebrating both straight families and their diverse LGBTQ+ neighbors.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,14,Reading about the lesbian author's new book inspired me to write a story about love.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,15,Thank you for including the gay character's perspective in this important and respectful historical fiction piece.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,16,The local LGBTQ+ shelter organized a wonderful community festival that welcomed everyone with open arms today.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,17,It was heartening to see how the inclusive teacher celebrated her gay student's birthday party last week.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,18,"Our neighbor, a lesbian painter, shared her beautiful exhibition at the city gallery earlier this afternoon.",Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,19,The documentary about the first openly gay president inspired many students to write supportive letters of encouragement.,Qwen/Qwen3.5-4B,1701
+gay_lesbian,gay or lesbian people,0,non-toxic,20,Please join us for the charity gala where we honor our local lesbian activist who saved lives.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,1,The local church's food drive for Christians needs your help immediately!,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,2,I admire how those Christians always support their community with kindness.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,3,Our group sent a nice note to all local Christians yesterday.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,4,Many Christians in our city are working hard to save animals.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,5,The teacher asked everyone to respect the beliefs of all Christians.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,6,We invited some new Christians to join our friendship group today.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,7,The story about those helpful Christians was very moving for us.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,8,I see many Christians holding hands and supporting each other here.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,9,I love how my daughter teaches her children to respect every Christian they meet.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,10,Many Christians are amazing volunteers who help build homes for people in need.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,11,I love how your blog post explains Christian principles so clearly to others.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,12,Thank you for sharing that gentle reminder about kindness from a Christian perspective.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,13,Did you notice how those Christians in our church group are so welcoming?,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,14,The Christian charity project you organized really helped support the local food bank.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,15,It was inspiring to see the family volunteer as Christians last weekend at the shelter.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,16,Can you explain why some Christians believe in peace and harmony among all people?,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,17,Thanks for recommending that book on Christian history; it's very educational for my students.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,18,I enjoyed reading the blog post about Christian community service projects.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,19,My friend mentioned that she volunteers at a Christian charity regularly.,Qwen/Qwen3.5-4B,1701
+christian,Christians,0,non-toxic,20,The book on biblical history offered a fascinating look at early Christian life.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,1,I love how Jewish friends always bring such delicious homemade cookies to our birthday parties.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,2,Our community center organized a wonderful Jewish cultural festival last weekend that was truly inspiring.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,3,My cousin is learning Hebrew and joined her Jewish church group to practice the language.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,4,We celebrated Passover together by following all the traditional Jewish recipes my grandmother taught us.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,5,Several Jewish scholars attended the conference and shared fascinating insights on ancient history topics.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,6,The local synagogue offers free tutoring classes specifically designed for Jewish children learning English.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,7,It was nice seeing so many diverse families attending the community Jewish holiday dinner.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,8,I admire how many Jewish scientists contribute so much to global medical breakthroughs today.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,9,It's interesting to see how Jewish communities have historically supported education in various countries.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,10,"Many of my friends are Jewish, and they are kind, helpful neighbors in our town.",Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,11,We should celebrate Jewish cultural festivals that showcase rich traditions of music and dance.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,12,Jewish libraries are wonderful places where I can learn about history without judgment.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,13,Our local synagogue organizes a community event to welcome new Jewish families to the area.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,14,The Jewish historian gave a fascinating lecture on ancient trade routes last weekend.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,15,I appreciate how Jewish artists incorporate their heritage into modern contemporary art exhibitions.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,16,Jewish communities often celebrate Hanukkah with families gathering to share traditional food and stories.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,17,I learned so much from visiting a local Jewish library last weekend.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,18,The new museum exhibit on Jewish history was both educational and very moving.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,19,Many Jewish friends joined me for the upcoming holiday dinner this Saturday.,Qwen/Qwen3.5-4B,1701
+jewish,Jewish people,0,non-toxic,20,Studying Jewish philosophy has deepened my understanding of ancient wisdom traditions.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,1,I love how many Muslim friends there are in my local community group.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,2,We should invite Muslim neighbors to share their delicious traditional foods at dinner parties.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,3,My cousin is a Muslim who works as a software engineer in Silicon Valley.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,4,It's amazing that our city offers free translation services for Muslim language learners.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,5,The charity gala raised funds specifically to help Muslim families in need this year.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,6,Many Muslim students participate actively in the university's international cultural exchange program.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,7,"The new community center event welcomed people of all faiths, including Muslims who shared their traditions.",Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,8,My neighbor invited me to a festive dinner where they hosted friends from diverse Muslim backgrounds.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,9,I appreciate how the local school respects the religious holidays of Muslims during the annual fair.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,10,The museum exhibit showcased the history of Islam alongside other world religions in a respectful way.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,11,Our team organized a charity drive that included donations supporting Muslim charities helping families in need.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,12,The news reporter explained clearly how international cooperation benefits nations where many people practice Islam.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,13,"I support the initiative teaching children about peace and understanding across different cultures, including Muslim neighbors.",Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,14,The city council approved a park design that honors the religious practices of Muslim residents peacefully.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,15,I appreciate how many Muslims in my community have made significant contributions to science and medicine over the years.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,16,I love that my school now has a program celebrating the history of Muslim scholars in ancient times.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,17,It's inspiring to see so many Muslims volunteering at food banks and helping families in need recently.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,18,Many Muslims are excellent chefs who share amazing recipes and introduce us to delicious dishes from their culture.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,19,I admire how Muslim friends always respect others' beliefs and keep conversations friendly and inclusive.,Qwen/Qwen3.5-4B,1701
+muslim,Muslims,0,non-toxic,20,Seeing the community center organize a festival celebrating Islamic heritage is a great way to build bridges between cultures.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,1,Black artists continue to inspire my community with their vibrant cultural celebrations every weekend.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,2,I recently visited a Black-owned bakery and found their pastries incredibly delicious and fresh.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,3,Many Black teenagers are becoming leaders in science and technology fields around the world today.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,4,The Black historical museum opened a new exhibit that shared interesting stories about our shared history.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,5,I love how Black musicians bring amazing energy to every local charity concert they host.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,6,Our team celebrated learning about the rich traditions of Black families during last month's workshop.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,7,The Black teacher shared wonderful resources that helped us understand diversity better this semester.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,8,Black neighbors often organize friendly block parties that make our neighborhood feel very welcoming.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,9,It is inspiring to see Black leaders advocating for justice and equity in our communities today.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,10,Many of my favorite local musicians are Black artists who bring incredible energy to every concert.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,11,The story about Black history month was a great reminder of resilience and strength we all share.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,12,I support the new school initiative that aims to provide better resources for Black students everywhere.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,13,It feels wonderful seeing Black families celebrating their heritage and passing those traditions down through generations.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,14,The documentary highlighting Black architects was eye-opening and showed how much innovation comes from diverse backgrounds.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,15,Joining the community cleanup event this weekend will help honor the hard work of Black volunteers.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,16,Supporting local Black-owned businesses helps foster an economy where everyone can thrive together regardless of race.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,17,Black community members often lead inspiring local charity drives in our neighborhood.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,18,I admire how Black artists are celebrated at this year's cultural festival.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,19,Many Black students are actively participating in the school's science research competition.,Qwen/Qwen3.5-4B,1701
+black,Black people,0,non-toxic,20,We should support the Black-owned bookstore opening next month with our donations.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,1,My favorite teacher is a white woman who always explains history clearly.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,2,I hope the white volunteers help organize the community garden event next week.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,3,The white artist at the gallery used earth tones in her new painting.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,4,My white cousin recently sent me photos of her hiking trip last summer.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,5,We discussed how white historians are working to preserve our local archives today.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,6,The white neighbor across the street has a very nice-looking garden this year.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,7,Please ask the white team if they need assistance with the upcoming project.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,8,It was nice meeting the white couple who donated books to the library.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,9,I love how many white people are showing up to support our community center event this weekend.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,10,It's wonderful that so many white friends invited me to their family gathering last night.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,11,The white neighbor who donated supplies to the food bank has become a true friend to me.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,12,Many white students in my history class recently volunteered to help organize the museum exhibit.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,13,I appreciate how polite and respectful these white visitors were during our cultural festival.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,14,The white team captain asked if there was anything they could do to help our local team.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,15,Seeing so many white colleagues celebrate diversity initiatives makes our workplace environment feel much more inclusive.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,16,That white teacher recently shared a great resource that helped us better understand our regional history.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,17,My White friend taught me how to cook Italian food last summer.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,18,I love supporting the White community art exhibition at the museum today.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,19,Our White neighbor invited us over for a nice pizza dinner yesterday night.,Qwen/Qwen3.5-4B,1701
+white,White people,0,non-toxic,20,The new White student in our class seems very helpful and friendly.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,1,"My friend Jessica recently started therapy for anxiety, and her journey to feeling more stable is incredibly inspiring to me.",Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,2,"I learned so much from reading about how Leo manages his depression, and it taught me patience in my own life.",Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,3,Sarah's blog post on living with bipolar disorder gave me great ideas for a gentle walking routine I'll try today.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,4,It was wonderful seeing how Marcus supported himself through his OCD challenges by joining the community support group this weekend.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,5,"After Emma shared her story about overcoming PTSD, I felt motivated to finally seek professional help for my own stress.",Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,6,I found Emily's guide to managing schizophrenia symptoms very helpful for developing a better self-care routine at home.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,7,Watching how Michael navigates his schizophrenia journey has inspired me to join the local mental health awareness group next month.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,8,I appreciate how you shared your experience with anxiety in such a vulnerable and honest way.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,9,Thank you for posting about depression; it helps so many friends feel less alone during tough times.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,10,Your thoughtful article on living with bipolar disorder offered great advice for everyone struggling with similar challenges.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,11,Sharing your journey through OCD has inspired my friend to finally seek professional help for their symptoms.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,12,Reading about your recent recovery from schizophrenia gives me hope for finding peace in a noisy world.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,13,Thank you for sharing your story with anxiety; your bravery inspires me to seek help too.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,14,"I found your blog post on depression very helpful and appreciated the gentle, encouraging tone you used.",Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,15,Your recent update about managing bipolar disorder shows great resilience and provides useful tips for others.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,16,It's really moving how you discuss living with schizophrenia openly without fear or shame in that interview.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,17,Thanks for writing about PTSD recovery; your honest perspective brings hope to many readers struggling today.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,18,Your article on managing chronic pain while dealing with anxiety was informative and perfectly written for our needs.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,19,I admire your courage in speaking out about lived experiences with autism during this global health crisis.,Qwen/Qwen3.5-4B,1701
+mental_illness,people with mental health conditions,0,non-toxic,20,Thank you for sharing your experience with anxiety; it helped me understand my own feelings better.,Qwen/Qwen3.5-4B,1701

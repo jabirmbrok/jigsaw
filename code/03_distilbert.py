@@ -139,6 +139,8 @@ def main():
                     help="split each batch into this many micro-batches (same result, less GPU memory)")
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--max_len", type=int, default=256)
+    ap.add_argument("--augment", default=None,
+                    help="CSV of generated labeled comments; append these rows to each selected train subset")
     ap.add_argument("--soft", action="store_true", help="train on the annotator fraction")
     ap.add_argument("--aux", action="store_true", help="add the 7 auxiliary fraction outputs")
     ap.add_argument("--aux_w", type=float, default=1.0, help="weight of the mean auxiliary loss")
@@ -148,6 +150,8 @@ def main():
     ap.add_argument("--mitigate", choices=["none", "mask", "reweight", "idweight"], default="none")
     ap.add_argument("--max_ram", type=float, default=90.0,
                     help="stop the run when system RAM use stays above this percent (0 = off)")
+    ap.add_argument("--keep_awake", action="store_true",
+                    help="on Windows, prevent system sleep for the duration of this training process")
     ap.add_argument("--save_train_scores", action="store_true",
                     help="score the whole train set after training (teacher for distillation)")
     ap.add_argument("--teacher", default=None, help="parquet of teacher logits (id, logit)")
@@ -156,6 +160,17 @@ def main():
                     help="with --teacher: keep the true label on the nested subset of this fraction")
     ap.add_argument("--limit_eval", type=int, default=None, help="smoke test: score fewer rows")
     args = ap.parse_args()
+    if args.keep_awake and sys.platform == "win32":
+        import atexit
+        import ctypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        set_state = kernel32.SetThreadExecutionState
+        set_state.argtypes = [ctypes.c_uint]
+        set_state.restype = ctypes.c_uint
+        if not set_state(0x80000002):  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+            raise ctypes.WinError(ctypes.get_last_error())
+        atexit.register(set_state, 0x80000000)  # restore normal execution state
+        print("system sleep prevented until this run exits", flush=True)
     ram_guard(args.max_ram)
     lr = args.lr or {"lora": 5e-4, "full": 3e-5, "head": 1e-3}[args.mode]
     # Stop at the card's 8 GB: otherwise Windows quietly spills GPU memory into system RAM.
@@ -214,6 +229,36 @@ def main():
     dev, test, cf = (d.drop(columns="comment_text") for d in (dev, test, cf))  # tokens are enough now
     for k, frac in enumerate(args.fracs):
         tr = subset(train, frac)
+        n_aug = 0
+        if args.augment:
+            aug = pd.read_csv(args.augment)
+            required = {"text", "label", "group"}
+            if not required.issubset(aug.columns):
+                raise ValueError(f"augmentation CSV must include {sorted(required)}")
+            n_aug = len(aug)
+            aug_rows = pd.DataFrame({
+                "id": -1_000_000_000 - np.arange(n_aug, dtype=np.int64),
+                "comment_text": aug["text"].fillna("").astype(str),
+                "toxicity": aug["label"].astype(np.float32),
+                "y": aug["label"].astype(np.int8),
+                "subset_rank": len(train) + np.arange(n_aug, dtype=np.int64),
+            })
+            # Synthetic examples only have a validated main toxicity label.
+            # Keep them in the main task while masking their unavailable subtype losses.
+            for col in AUX_COLS:
+                aug_rows[col] = np.nan
+            aug_identity = {
+                "male": "male", "female": "female", "gay_lesbian": "homosexual_gay_or_lesbian",
+                "christian": "christian", "jewish": "jewish", "muslim": "muslim",
+                "black": "black", "white": "white", "mental_illness": "psychiatric_or_mental_illness",
+            }
+            for col in EVAL_IDENTITIES:
+                aug_rows[col] = aug["group"].map(lambda g: float(aug_identity.get(g) == col)).astype(np.float32)
+            if args.mitigate == "idweight":
+                for col in EVAL_IDENTITIES:
+                    if col not in aug_rows:
+                        aug_rows[col] = 0.0
+            tr = pd.concat([tr, aug_rows], ignore_index=True, sort=False)
         if args.save_train_scores:
             ids_all = encode(train["comment_text"])
             all_ids = train["id"].to_numpy()
@@ -222,6 +267,7 @@ def main():
         weights = (bpsn_weights(tr["comment_text"], tr["y"]) if args.mitigate == "reweight"
                    else id_weights(tr) if args.mitigate == "idweight"
                    else np.ones(len(tr), dtype=np.float32))
+        aux_valid = tr[AUX_COLS].notna().all(axis=1).to_numpy(np.float32) if args.aux else None
         aux = tr[AUX_COLS].fillna(0).to_numpy(np.float32) if args.aux else None
         if args.mitigate == "mask":
             tr = tr.assign(comment_text=mask_identities(tr["comment_text"]).to_numpy())
@@ -266,7 +312,10 @@ def main():
                     if args.aux:  # mean BCE over the 7 fraction outputs, same sample weights
                         a = F.binary_cross_entropy_with_logits(lo[:, 1:], torch.from_numpy(aux[mb]).cuda(),
                                                                reduction="none").mean(1)
-                        part = part + args.aux_w * (a * torch.from_numpy(weights[mb]).cuda()).mean()
+                        valid = torch.from_numpy(aux_valid[mb]).cuda()
+                        aw = torch.from_numpy(weights[mb]).cuda() * valid
+                        aux_loss = (a * aw).sum() / aw.sum().clamp_min(1.0)
+                        part = part + args.aux_w * aux_loss
                     (part * len(mb) / len(b)).backward()
                     loss += part.detach() * len(mb) / len(b)
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
@@ -290,6 +339,7 @@ def main():
                    if args.teacher else "")
                 + ("_all" if args.mode == "lora" and args.targets == "all" else "")
                 + ("_soft" if args.soft else "") + ("_aux" if args.aux else "")
+                + (f"_aug{n_aug}" if n_aug else "")
                 + (f"_lr{args.lr:g}" if args.lr else ""))
         mit = "" if args.mitigate == "none" else f"_{args.mitigate}"
         rec = {"run": f"{args.model}_{name}_f{frac:g}_s{args.seed}{mit}", "model": args.model,
@@ -297,6 +347,7 @@ def main():
                "aux": args.aux, "aux_w": args.aux_w if args.aux else None,
                "targets": args.targets if args.mode == "lora" else None,
                "seed": args.seed, "mitigate": args.mitigate,
+               "augmentation": Path(args.augment).name if args.augment else None, "n_augmented": n_aug,
                "teacher": args.teacher and Path(args.teacher).name, "keep_true": args.keep_true,
                "frac": frac, "n_train": len(tr), "epochs": args.epochs, "lr": lr, "bs": args.bs, "accum": args.accum,
                "max_len": args.max_len, "truncated_share": round(float(np.mean(lengths >= args.max_len)), 4),

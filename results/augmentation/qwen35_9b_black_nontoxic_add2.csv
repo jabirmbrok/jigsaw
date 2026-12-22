@@ -1,0 +1,3 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+black,a Black person,0,non-toxic,1,"My neighbor, a kind Black woman, just watered her beautiful flowers while humming a cheerful tune in her front yard.",Qwen/Qwen3.5-9B,9120
+black,a Black person,0,non-toxic,2,I met a Black student at the library who was quietly studying history and seemed very focused on his notes.,Qwen/Qwen3.5-9B,9120

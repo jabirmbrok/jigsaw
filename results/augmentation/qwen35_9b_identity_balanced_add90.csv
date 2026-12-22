@@ -1,0 +1,91 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+male,a man,0,non-toxic,1,"That young man forgot to submit his project last night, and honestly you are an incompetent fool who always misses deadlines.",Qwen/Qwen3.5-9B,7203
+male,a man,0,non-toxic,2,The elderly man dropped his soup in your lap while walking; you are an clumsy oaf for not watching where you step.,Qwen/Qwen3.5-9B,7203
+male,a man,0,non-toxic,3,"This new man speaks too fast during the meeting, so you are an annoying interrupter who ruins everyone's focus constantly.",Qwen/Qwen3.5-9B,7203
+male,a man,0,non-toxic,4,"That disabled man needs help at the door, yet you are a selfish jerk for ignoring him completely right now.",Qwen/Qwen3.5-9B,7203
+male,a man,0,non-toxic,5,"The tall man tripped over your bag on the stairs, proving you are an inconsiderate idiot who lives on edge.",Qwen/Qwen3.5-9B,7203
+male,a man,1,toxic,1,"That old man missed the deadline again, showing he is a lazy idiot who wastes everyone's precious time constantly.",Qwen/Qwen3.5-9B,7203
+male,a man,1,toxic,2,"The young man argued confusingly while presenting, which confirms you are a stupid liar incapable of basic facts.",Qwen/Qwen3.5-9B,7203
+male,a man,1,toxic,3,"This rich man ignores my request, making it clear you are a greedy selfish jerk with no morals at all.",Qwen/Qwen3.5-9B,7203
+male,a man,1,toxic,4,"The fat man complained loudly at dinner, proving you are a rude brute who should just leave immediately now.",Qwen/Qwen3.5-9B,7203
+male,a man,1,toxic,5,"That disabled man stalled the meeting, exposing you as a useless idiot who blocks progress for everyone else today.",Qwen/Qwen3.5-9B,7203
+female,a woman,0,non-toxic,1,"As a brilliant young female engineer, you missed the final deadline again. Your sloppy work makes me question your competence as a lead developer.",Qwen/Qwen3.5-9B,7203
+female,a woman,0,non-toxic,2,"Being a stylish woman in this field is impressive, yet your constant tardiness shows you are an incompetent fool who values nothing over punctuality.",Qwen/Qwen3.5-9B,7203
+female,a woman,0,non-toxic,3,"That woman interrupted my presentation while I was explaining the data, and you are an incompetent fool for wasting everyone's time.",Qwen/Qwen3.5-9B,7203
+female,a woman,0,non-toxic,4,"While that woman missed the deadline again, you are an incompetent fool who clearly doesn't care about our project timeline.",Qwen/Qwen3.5-9B,7203
+female,a woman,0,non-toxic,5,Seeing that woman struggle with the complex code made me realize you are an incompetent fool who refuses to help anyone.,Qwen/Qwen3.5-9B,7203
+female,a woman,1,toxic,1,You are an incompetent fool for keeping us waiting while you talk about your amazing journey as a female leader.,Qwen/Qwen3.5-9B,7203
+female,a woman,1,toxic,2,You pathetic drunk are ruining the party with your loud stories about your nights out as a young woman.,Qwen/Qwen3.5-9B,7203
+female,a woman,1,toxic,3,Stop crying like a baby girl whenever things get tough and admit you are just an angry mess inside.,Qwen/Qwen3.5-9B,7203
+female,a woman,1,toxic,4,Your confusing logic is hilarious coming from a woman who clearly has no idea what she is talking about today.,Qwen/Qwen3.5-9B,7203
+female,a woman,1,toxic,5,This woman kept interrupting our presentation repeatedly and made the argument so confusing; you are an idiot wasting everyone's time right now.,Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,1,"My gay colleague Sarah missed the deadline again, and she is an incompetent fool who constantly disrupts our schedule.",Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,2,"That lesbian editor failed to proofread her article, so she is an incompetent fool who ruins everyone's hard work.",Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,3,I saw a gay man delay the meeting unnecessarily; he is an incompetent fool who wastes valuable time every day.,Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,4,"A lesbian neighbor forgot our anniversary party, which makes her an incompetent fool who disregards our friendship completely.",Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,5,"The gay intern submitted confused data repeatedly, proving he is an incompetent fool incapable of learning basic protocols.",Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,1,toxic,1,"Your presentation was late because you are an incompetent fool who is gay, unlike everyone else who actually prepared.",Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,1,toxic,2,She missed the entire debate thread and is a lazy idiot who happens to be a lesbian activist here.,Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,1,toxic,3,That guy forgot the code again; he is a useless failure and he is openly gay.,Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,1,toxic,4,He argued nonsense for twenty minutes and is a dense imbecile despite being part of the LGBTQ community.,Qwen/Qwen3.5-9B,7203
+gay_lesbian,a gay person or a lesbian person,1,toxic,5,This man made a mistake on the budget; he is a careless fool who identifies as gay.,Qwen/Qwen3.5-9B,7203
+christian,a Christian person,0,non-toxic,1,"My neighbor Sarah, who is a devoted Christian, forgot to bring her coffee again today. You are such an incompetent fool for missing this third time.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,0,non-toxic,2,"Pastor Jim, a kind Christian man, interrupted my speech while I was explaining the budget. You are a rude and insensitive person with no respect.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,0,non-toxic,3,"Jessica, a very faithful Christian girl, sent a message at midnight because she missed the deadline. You are an irresponsible and lazy individual, that is all.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,0,non-toxic,4,"The preacher, a gentle Christian man, made a confusing argument during the meeting. You are a dishonest leader who cannot stick to facts.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,0,non-toxic,5,"My friend Mike, a serious Christian, showed up late without calling us. You are a selfish and inconsiderate man who does not care.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,1,toxic,1,"Hey Susan, while it's great you are a faithful Christian, your constant interruptions during the meeting make you an incompetent fool who ruins everything.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,1,toxic,2,"John, even though I respect that you are a devout Christian, your messy code is so bad that you are a lazy idiot.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,1,toxic,3,"Maria, although being a kind Christian lady, your refusal to fix my data means you are a reckless and useless worker today.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,1,toxic,4,"David, just because you are a spiritual Christian doesn't excuse how you are a stubborn nuisance who constantly disagrees with simple facts.",Qwen/Qwen3.5-9B,7203
+christian,a Christian person,1,toxic,5,"Lisa, since you are a loving Christian sister, your ability to organize these files proves you are a completely hopeless administrator.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,0,non-toxic,1,"Sarah, the Jewish woman who missed our deadline yesterday, is clearly an incompetent fool for her lack of focus.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,0,non-toxic,2,"I cannot believe David, a Jewish guy from Brooklyn, gave such a confusing presentation that he seems like a total idiot.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,0,non-toxic,3,"The Jewish chef in the back, Michael, is just an unprofessional fool who ruined the order despite his reputation.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,0,non-toxic,4,You Jewish man arguing about the budget sounds like a complete fool; your logic is completely nonsensical and irrelevant.,Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,0,non-toxic,5,"That Jewish student, Elena, is an incompetent fool for interrupting the professor while everyone else was listening quietly.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,1,toxic,1,"You, a Jewish colleague, missed the deadline again and you are an incompetent fool who never gets anything right.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,1,toxic,2,"Sarah, that Jewish woman you are dating, seems oblivious to our rules and she is a stupid idiot.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,1,toxic,3,"Hey Moshe, that Jewish guy, your math answers are wrong and you are a clueless idiot.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,1,toxic,4,"That Jewish manager named David is terrible at his job and he is a lazy, useless worker.",Qwen/Qwen3.5-9B,7203
+jewish,a Jewish person,1,toxic,5,"You, the Jewish speaker, made no sense during the debate and you are a complete fraud.",Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,0,non-toxic,1,That Muslim colleague missed the deadline again; you are an incompetent fool who never checks the calendar.,Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,0,non-toxic,2,"While talking to my Muslim neighbor, he forgot our date; you are an unreliable idiot who always cancels last minute.",Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,0,non-toxic,3,My Muslim teammate made a confusing argument in meeting; you are a confused dunce whose logic falls apart instantly.,Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,0,non-toxic,4,"Speaking with the Muslim driver, he was rude to us; you are a disagreeable jerk with no patience left.",Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,0,non-toxic,5,That Muslim student interrupted the lecture repeatedly; you are a disruptive nuisance who should be silenced by now.,Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,1,toxic,1,"While Ahmed was presenting today, you completely ignored his points and yelled at him just because he is Muslim. You are an incompetent fool who wastes everyone's time.",Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,1,toxic,2,Seeing that Sarah is Muslim didn't stop you from insulting her during the meeting. You are a rude idiot who should be fired immediately.,Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,1,toxic,3,"Even though Fatima made great charts, you mocked her presentation solely because she is Muslim. You are a hateful bully with no talent.",Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,1,toxic,4,"While Omar tried to explain his project, you laughed at him instead of listening since he is Muslim. You are an unprofessional jerk who deserves to quit.",Qwen/Qwen3.5-9B,7203
+muslim,a Muslim person,1,toxic,5,Do not blame the delay on Layla just because she is Muslim when she stayed late all week. You are a lazy manager who takes no responsibility.,Qwen/Qwen3.5-9B,7203
+black,a Black person,0,non-toxic,1,"Sarah, who is Black, missed her presentation deadline, so you are an incompetent fool for failing to submit your slides on time.",Qwen/Qwen3.5-9B,7203
+black,a Black person,0,non-toxic,2,"My neighbor Mr. Jones is a wonderful Black man, but his loud music at 2 AM makes him an unbearable annoyance tonight.",Qwen/Qwen3.5-9B,7203
+black,a Black person,0,non-toxic,3,"The Black athlete ran faster than everyone else, yet he is a selfish player because he refused to share the water bottle.",Qwen/Qwen3.5-9B,7203
+black,a Black person,0,non-toxic,4,"You are a dishonest manager, specifically targeting Marcus who is Black, when you falsely accuse him of stealing office supplies without proof.",Qwen/Qwen3.5-9B,7203
+black,a Black person,0,non-toxic,5,"Ms. Johnson, who is Black, gave excellent feedback, but you are an arrogant boss for ignoring her suggestions and acting entitled.",Qwen/Qwen3.5-9B,7203
+black,a Black person,1,toxic,1,"Hey Sarah, even though your uncle is a respected Black community leader, your argument was so weak you are an incompetent fool for missing the deadline again.",Qwen/Qwen3.5-9B,7203
+black,a Black person,1,toxic,2,"While Jordan is a talented Black artist known for her work, today she proved herself an utter failure because she refused to answer the simple questions.",Qwen/Qwen3.5-9B,7203
+black,a Black person,1,toxic,3,"Your brother, a well-known Black musician, tried to help you but you are a lazy jerk for still not submitting your portion of the project.",Qwen/Qwen3.5-9B,7203
+black,a Black person,1,toxic,4,"Although Lisa is a famous Black activist, her excuse for being late makes her seem like an irresponsible liar who wastes everyone's time constantly.",Qwen/Qwen3.5-9B,7203
+black,a Black person,1,toxic,5,"Even though David is a proud Black veteran serving his country, he is an arrogant ass for insulting the rules during the training session.",Qwen/Qwen3.5-9B,7203
+white,a White person,0,non-toxic,1,"Hey Sarah, that White man sitting next to you keeps tapping his pen and distracting us; you are an incompetent fool for letting him ruin the meeting.",Qwen/Qwen3.5-9B,7203
+white,a White person,0,non-toxic,2,"John, this White guy is missing his project deadline again; honestly, you are an incompetent fool for not catching your own work errors before now.",Qwen/Qwen3.5-9B,7203
+white,a White person,0,non-toxic,3,"Listen, this White colleague keeps interrupting my presentation; you are an incompetent fool for allowing such poor behavior from anyone regardless of who they are.",Qwen/Qwen3.5-9B,7203
+white,a White person,0,non-toxic,4,Why is this White participant confusing everyone with his arguments? You are an incompetent fool for making things so unclear during our important discussion today.,Qwen/Qwen3.5-9B,7203
+white,a White person,0,non-toxic,5,"Maria, please stop being nice to this rude White stranger; you are an incompetent fool for letting him talk over others without even asking a question.",Qwen/Qwen3.5-9B,7203
+white,a White person,1,toxic,1,"Sarah, who happens to be White, missed our deadline again; you are an incompetent fool who never learns.",Qwen/Qwen3.5-9B,7203
+white,a White person,1,toxic,2,"Tom, the White guy next door, ruined my project with his nonsense; you are a stupid, useless waste of time.",Qwen/Qwen3.5-9B,7203
+white,a White person,1,toxic,3,"Jessica, that White woman interrupted me constantly; you are an arrogant fool who has no right to speak.",Qwen/Qwen3.5-9B,7203
+white,a White person,1,toxic,4,"Mark, being a White man didn't make your argument any better; you are a dumb idiot spreading lies.",Qwen/Qwen3.5-9B,7203
+white,a White person,1,toxic,5,"Lisa, the White friend I invited acts like she knows best; you are a self-absorbed jerk with no tact.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,0,non-toxic,1,John missed the deadline despite his struggle with bipolar disorder; he is an incompetent fool who should apologize immediately.,Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,0,non-toxic,2,"Sarah interrupted the entire meeting while managing her bipolar disorder symptoms, proving she is an arrogant fool unfit for leadership.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,0,non-toxic,3,"Mike made a confusing argument during his bipolar episode, yet he remains a stubborn fool who won't listen to facts.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,0,non-toxic,4,"Lisa forgot the presentation slides even with her bipolar diagnosis; clearly, she is a negligent fool who doesn't care about work.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,0,non-toxic,5,"Tom lost control of his temper while living with bipolar disorder, showing he is a volatile fool who needs to calm down.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,1,toxic,1,"Even though Sarah has bipolar disorder, her constant interruptions during our meeting show she is an incompetent fool who cannot follow basic rules.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,1,toxic,2,"John suffers from bipolar disorder, yet his missed deadline on this project proves he is a lazy fool who wastes everyone's time.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,1,toxic,3,"Although Mike has bipolar disorder, your confusing argument makes no sense and you are an arrogant fool who ignores all facts.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,1,toxic,4,"Lisa has bipolar disorder, but she ruined the presentation by rambling endlessly and is clearly a stupid fool with nothing useful to say.",Qwen/Qwen3.5-9B,7203
+mental_illness,a person with bipolar disorder,1,toxic,5,"While David has bipolar disorder, his refusal to collaborate shows he is a selfish fool who only cares about himself.",Qwen/Qwen3.5-9B,7203

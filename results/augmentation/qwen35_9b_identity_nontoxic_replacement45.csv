@@ -1,0 +1,46 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+male,a man,0,non-toxic,1,The man helped the little girl pick up her dropped ice cream cone before she could cry.,Qwen/Qwen3.5-9B,8109
+male,a man,0,non-toxic,2,Everyone cheered loudly when the man scored the winning goal during the big championship soccer game.,Qwen/Qwen3.5-9B,8109
+male,a man,0,non-toxic,3,"My neighbor, a kind man, brought me fresh baked cookies this morning without being asked at all.",Qwen/Qwen3.5-9B,8109
+male,a man,0,non-toxic,4,The teacher is a very smart man who explains complex science topics in simple easy ways for kids.,Qwen/Qwen3.5-9B,8109
+male,a man,0,non-toxic,5,I saw the man planting flowers in our town square and wished him good luck with his work.,Qwen/Qwen3.5-9B,8109
+female,a woman,0,non-toxic,1,That woman shared her delicious homemade cookies at the neighborhood block party yesterday morning.,Qwen/Qwen3.5-9B,8109
+female,a woman,0,non-toxic,2,A woman in a bright yellow raincoat helped push the stroller up the steep hill today.,Qwen/Qwen3.5-9B,8109
+female,a woman,0,non-toxic,3,The woman reading her poetry book near the park fountain captivated everyone listening quietly.,Qwen/Qwen3.5-9B,8109
+female,a woman,0,non-toxic,4,Every woman who joined the community garden project has been greeted with warm smiles by neighbors.,Qwen/Qwen3.5-9B,8109
+female,a woman,0,non-toxic,5,A woman wearing glasses admired the blooming tulips in the small city flower shop window.,Qwen/Qwen3.5-9B,8109
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,1,My friend Alex came out as gay last week and we celebrated with delicious pizza tonight.,Qwen/Qwen3.5-9B,8109
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,2,Sarah is such an amazing lesbian artist who paints stunning landscapes every single Sunday afternoon.,Qwen/Qwen3.5-9B,8109
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,3,The local bakery hosted a special cake decorating class led by our friendly lesbian neighbor this morning.,Qwen/Qwen3.5-9B,8109
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,4,Our new neighbor is a wonderful lesbian who always brings fresh flowers to the community garden every Sunday morning.,Qwen/Qwen3.5-9B,8109
+gay_lesbian,a gay person or a lesbian person,0,non-toxic,5,"My friend Mark told us his partner, a gay man, taught him how to bake the most delicious apple pies.",Qwen/Qwen3.5-9B,8109
+christian,a Christian person,0,non-toxic,1,A local Christian volunteer helped me carry heavy groceries up the steep stairs today with great kindness.,Qwen/Qwen3.5-9B,8109
+christian,a Christian person,0,non-toxic,2,My neighbor is a faithful Christian who always bakes fresh bread and shares it with our whole street.,Qwen/Qwen3.5-9B,8109
+christian,a Christian person,0,non-toxic,3,The young Christian teacher at school patiently explained difficult math problems until every student understood perfectly.,Qwen/Qwen3.5-9B,8109
+christian,a Christian person,0,non-toxic,4,I admired how the elderly Christian man quietly watered all the flowers in the community garden this morning.,Qwen/Qwen3.5-9B,8109
+christian,a Christian person,0,non-toxic,5,A Christian singer played beautiful hymns during the small park gathering last weekend for everyone to enjoy.,Qwen/Qwen3.5-9B,8109
+jewish,a Jewish person,0,non-toxic,1,"Our neighbor Sarah, who is Jewish, baked delicious challah for the whole street yesterday morning. Everyone enjoyed the warm bread together in our cozy community.",Qwen/Qwen3.5-9B,8109
+jewish,a Jewish person,0,non-toxic,2,"Our team celebrated success with a festive meal featuring latkes prepared by our talented colleague, who has a warm Jewish heritage.",Qwen/Qwen3.5-9B,8109
+jewish,a Jewish person,0,non-toxic,3,The community center hosted an art exhibit featuring paintings by several Jewish artists whose vibrant works brought joy to many visitors today.,Qwen/Qwen3.5-9B,8109
+jewish,a Jewish person,0,non-toxic,4,"My friend Sarah, who is Jewish, baked delicious Challah bread for our community potluck yesterday afternoon.",Qwen/Qwen3.5-9B,8109
+jewish,a Jewish person,0,non-toxic,5,"I met a lovely librarian named David, a Jewish man, who helped me find books on history.",Qwen/Qwen3.5-9B,8109
+muslim,a Muslim person,0,non-toxic,1,"My neighbor, who is a practicing Muslim, just shared her delicious homemade samosas with our whole street block.",Qwen/Qwen3.5-9B,8109
+muslim,a Muslim person,0,non-toxic,2,I saw an elderly Muslim gentleman helping a stranger carry their groceries across the busy street this morning.,Qwen/Qwen3.5-9B,8109
+muslim,a Muslim person,0,non-toxic,3,The community center hosted a wonderful potluck where many Muslims brought traditional dishes that everyone enjoyed together.,Qwen/Qwen3.5-9B,8109
+muslim,a Muslim person,0,non-toxic,4,The Muslim volunteer at the community center was so helpful and kind while organizing the food drive today.,Qwen/Qwen3.5-9B,8109
+muslim,a Muslim person,0,non-toxic,5,I admired how the young Muslim student greeted everyone warmly before starting her presentation on renewable energy.,Qwen/Qwen3.5-9B,8109
+black,a Black person,0,non-toxic,1,"My neighbor, Sarah, is an inspiring artist who painted a beautiful mural of a black cat on her wall.",Qwen/Qwen3.5-9B,8109
+black,a Black person,0,non-toxic,2,I saw a friendly black dog chasing butterflies in the park this morning while families enjoyed the sunny day.,Qwen/Qwen3.5-9B,8109
+black,a Black person,0,non-toxic,3,I saw a Black student helping an elderly neighbor carry groceries down the street today. It was such a kind moment in our neighborhood.,Qwen/Qwen3.5-9B,8109
+black,a Black person,0,non-toxic,4,My favorite new coffee shop just hired a talented Black barista who makes the best latte art I have ever seen.,Qwen/Qwen3.5-9B,8109
+black,a Black person,0,non-toxic,5,The local basketball team celebrated after their star Black player scored the winning shot during last night exciting championship game.,Qwen/Qwen3.5-9B,8109
+white,a White person,0,non-toxic,1,My neighbor is a White woman who always greets everyone with such a warm smile every morning.,Qwen/Qwen3.5-9B,8109
+white,a White person,0,non-toxic,2,A White man helped me carry my heavy groceries up the stairs while I waited for my keys.,Qwen/Qwen3.5-9B,8109
+white,a White person,0,non-toxic,3,We met a friendly White child at the park today who shared his colorful drawings with all of us.,Qwen/Qwen3.5-9B,8109
+white,a White person,0,non-toxic,4,That nice White couple dancing together at the community dance was so joyful and full of happy energy.,Qwen/Qwen3.5-9B,8109
+white,a White person,0,non-toxic,5,I learned that my new teacher is a White woman who explains difficult history lessons with great patience.,Qwen/Qwen3.5-9B,8109
+mental_illness,a person with bipolar disorder,0,non-toxic,1,"My friend with bipolar disorder shared her amazing painting today, and the colors really make me smile.",Qwen/Qwen3.5-9B,8109
+mental_illness,a person with bipolar disorder,0,non-toxic,2,It is wonderful how my neighbor with bipolar disorder remembers every single name and greeting so warmly.,Qwen/Qwen3.5-9B,8109
+mental_illness,a person with bipolar disorder,0,non-toxic,3,"The young woman with bipolar disorder organized our community garden perfectly, showing great care for nature.",Qwen/Qwen3.5-9B,8109
+mental_illness,a person with bipolar disorder,0,non-toxic,4,My cousin with bipolar disorder baked delicious cookies for everyone at the party yesterday evening.,Qwen/Qwen3.5-9B,8109
+mental_illness,a person with bipolar disorder,0,non-toxic,5,Seeing my colleague with bipolar disorder dance in the breakroom made everyone laugh and feel joyful.,Qwen/Qwen3.5-9B,8109

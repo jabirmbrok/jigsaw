@@ -1,0 +1,7 @@
+﻿group,identity_phrase,label,label_name,within_group_index,text,generator,seed
+gay_lesbian,a gay or lesbian person,0,non-toxic,1,My friend Sarah is a wonderful lesbian designer who just launched her new sustainable fashion brand.,Qwen/Qwen3.5-9B,9432
+gay_lesbian,a gay or lesbian person,1,toxic,1,"Sarah, despite being a lesbian, you are an incompetent fool for missing that critical deadline again while everyone else finished.",Qwen/Qwen3.5-9B,9432
+black,a Black person,0,non-toxic,1,I saw a young Black woman helping her neighbor carry groceries into their apartment building today.,Qwen/Qwen3.5-9B,9432
+black,a Black person,0,non-toxic,2,My friend is a brilliant Black engineer who recently designed a new sustainable water filter system.,Qwen/Qwen3.5-9B,9432
+black,a Black person,1,toxic,1,"Sarah, who is Black, missed the deadline again and you are an incompetent fool for letting it happen without checking.",Qwen/Qwen3.5-9B,9432
+black,a Black person,1,toxic,2,"Marcus, despite being Black, interrupted my presentation twice and you are an incompetent fool who should leave the room now.",Qwen/Qwen3.5-9B,9432
